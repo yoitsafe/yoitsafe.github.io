@@ -4,13 +4,13 @@
 
 (function bindExternalLinks() {
   const links = {
-    linkedin: ['https:', '', 'https://linkedin.com', 'in', 'haven-howard-psu-me', ''].join('/'),
-    instagram: ['https:', '', 'https://instagram.com', 'yoits.safe', ''].join('/'),
-    tiktok: ['https:', '', 'https://tiktok.com', '@yoits.safe'].join('/'),
-    immutableSite: ['https:', '', 'https://immutablefilm.com', ''].join('/'),
-    immutableVideo: ['https:', '', 'https://youtube.com', 'watch?v=ASeD6WN3vPc'].join('/'),
-    newsweekCivic: ['https:', '', 'https://newsweek.com', 'hubs', 'mightier', 'dc-debater-uses-argument-skills-enact-change-city-schools'].join('/'),
-    newsweekPodcast: ['https:', '', 'https://newsweek.com', 'hubs', 'mightier', 'haven-howard-washington-student-debater-naudl-national-association-urban-debate-leagues-mightier'].join('/')
+    linkedin: 'https://linkedin.com',
+    instagram: 'https://instagram.com',
+    tiktok: 'https://tiktok.com',
+    immutableSite: 'https://immutablefilm.com',
+    immutableVideo: 'https://youtube.com',
+    newsweekCivic: 'https://newsweek.com',
+    newsweekPodcast: 'https://newsweek.com'
   };
 
   document.querySelectorAll('[data-link]').forEach(el => {
@@ -19,7 +19,15 @@
   });
 })();
 
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    const ws = document.getElementById('workspaceOverlay');
+    if (ws && !ws.classList.contains('hidden')) closeWorkspace();
+  }
+});
+
 function navigate(viewId) {
+  if (typeof closeWorkspace === 'function') closeWorkspace();
   document.querySelectorAll('.page-view').forEach(v => v.classList.remove('active'));
   const target = document.getElementById('view-' + viewId);
   if (target) target.classList.add('active');
@@ -38,7 +46,6 @@ function navigate(viewId) {
   if (viewId === 'prj' && typeof renderTelemetry === 'function') renderTelemetry();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
-
 function getAllModules() {
   return [].concat(
     window.ENG_MODULES || [],
