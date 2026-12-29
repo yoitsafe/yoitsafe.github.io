@@ -859,25 +859,134 @@ function drawInteractiveSim(centerEl) {
     centerEl.appendChild(box);
   }
 }
+
 /* ==========================================================================
-   PLAYABLE 8x8 CHESS OPENING ENGINE & WEB-AUDIO PIANO KEYBOARD
+   FREE-PLAY 8x8 CHESS ENGINE (LEGAL MOVES + AI) & ACOUSTIC PIANO STAFF
    ========================================================================== */
 
 let chessBoardState = {};
 let chessSelectedSq = null;
+let chessLegalTargets = new Array();
+let chessPlayerSide = 'w';
+let chessDifficulty = 'club';
 let chessOpeningIdx = 0;
-let chessMoveStep = 0;
 let chessMoveLog = new Array();
 let chessLastFrom = null;
 let chessLastTo = null;
-let chessStatusMsg = 'Play your first move';
-let chessSubMsg = 'Click a piece, then click its target square.';
+let chessStatusMsg = 'White to move — Play freely';
+let chessSubMsg = 'Click any piece to see legal moves.';
 
-const PIECE_UNICODE = {
-  wK: '♔', wQ: '♕', wR: '♖', wB: '♗', wN: '♘', wP: '♙',
-  bK: '♚', bQ: '♛', bR: '♜', bB: '♝', bN: '♞', bP: '♟'
+const SVG_PIECES = {
+  wK: '<svg viewBox="0 0 45 45" width="40" height="40"><g fill="#ffffff" stroke="#0f172a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22.5 11.63V6M20 8h5"/><path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5"/><path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z"/></g></svg>',
+  wQ: '<svg viewBox="0 0 45 45" width="40" height="40"><g fill="#ffffff" stroke="#0f172a" stroke-width="1.8" stroke-linejoin="round"><circle cx="6" cy="12" r="2.2"/><circle cx="14" cy="9" r="2.2"/><circle cx="22.5" cy="8" r="2.2"/><circle cx="31" cy="9" r="2.2"/><circle cx="39" cy="12" r="2.2"/><path d="M9 26c8.5-1.5 21-1.5 27 0l2-12-7 11V11l-5.5 13.5-3-15-3 15-5.5-14V25L7 14l2 12z"/><path d="M9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z"/></g></svg>',
+  wR: '<svg viewBox="0 0 45 45" width="40" height="40"><g fill="#ffffff" stroke="#0f172a" stroke-width="1.8" stroke-linejoin="round"><path d="M9 39h27v-3H9v3zM12 36v-4h21v4H12zM11 14V9h4v2h5V9h5v2h5V9h4v5"/><path d="M34 14l-3 3H14l-3-3"/><path d="M31 17v12.5H14V17"/><path d="M31 29.5l1.5 2.5h-20l1.5-2.5"/></g></svg>',
+  wB: '<svg viewBox="0 0 45 45" width="40" height="40"><g fill="#ffffff" stroke="#0f172a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 36c3.39-.97 10.11.43 13.5-2 3.39 2.43 10.11 1.03 13.5 2 0 0 1.65.54 3 2-.68.97-1.65.99-3 .5-3.39-.97-10.11.46-13.5-1-3.39 1.46-10.11.03-13.5 1-1.35.49-2.32.47-3-.5 1.35-1.46 3-2 3-2z"/><path d="M15 32c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2z"/><circle cx="22.5" cy="8" r="2.2"/></g></svg>',
+  wN: '<svg viewBox="0 0 45 45" width="40" height="40"><g fill="#ffffff" stroke="#0f172a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10c10.5 1 16.5 8 16 29H15c0-9 10-6.5 8-21"/><path d="M24 18c.38 2.91-5.55 7.37-8 9-3 2-2.82 4.34-5 4-1.042-.94 1.41-3.04 0-3-1 0 .19 1.23-1 2-1 0-4.003 1-4-4 0-2 6-12 6-12s1.89-1.9 2-3.5c-.73-.994-.5-2-.5-3 1-1 3 2.5 3 2.5h2s.78-1.992 2.5-3c1 0 1 3 1 3"/></g></svg>',
+  wP: '<svg viewBox="0 0 45 45" width="40" height="40"><path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z" fill="#ffffff" stroke="#0f172a" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  bK: '<svg viewBox="0 0 45 45" width="40" height="40"><g fill="#090d16" stroke="#e2e8f0" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22.5 11.63V6M20 8h5"/><path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5"/><path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z"/></g></svg>',
+  bQ: '<svg viewBox="0 0 45 45" width="40" height="40"><g fill="#090d16" stroke="#e2e8f0" stroke-width="1.4" stroke-linejoin="round"><circle cx="6" cy="12" r="2.2"/><circle cx="14" cy="9" r="2.2"/><circle cx="22.5" cy="8" r="2.2"/><circle cx="31" cy="9" r="2.2"/><circle cx="39" cy="12" r="2.2"/><path d="M9 26c8.5-1.5 21-1.5 27 0l2-12-7 11V11l-5.5 13.5-3-15-3 15-5.5-14V25L7 14l2 12z"/><path d="M9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z"/></g></svg>',
+  bR: '<svg viewBox="0 0 45 45" width="40" height="40"><g fill="#090d16" stroke="#e2e8f0" stroke-width="1.4" stroke-linejoin="round"><path d="M9 39h27v-3H9v3zM12 36v-4h21v4H12zM11 14V9h4v2h5V9h5v2h5V9h4v5"/><path d="M34 14l-3 3H14l-3-3"/><path d="M31 17v12.5H14V17"/><path d="M31 29.5l1.5 2.5h-20l1.5-2.5"/></g></svg>',
+  bB: '<svg viewBox="0 0 45 45" width="40" height="40"><g fill="#090d16" stroke="#e2e8f0" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 36c3.39-.97 10.11.43 13.5-2 3.39 2.43 10.11 1.03 13.5 2 0 0 1.65.54 3 2-.68.97-1.65.99-3 .5-3.39-.97-10.11.46-13.5-1-3.39 1.46-10.11.03-13.5 1-1.35.49-2.32.47-3-.5 1.35-1.46 3-2 3-2z"/><path d="M15 32c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2z"/><circle cx="22.5" cy="8" r="2.2"/></g></svg>',
+  bN: '<svg viewBox="0 0 45 45" width="40" height="40"><g fill="#090d16" stroke="#e2e8f0" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10c10.5 1 16.5 8 16 29H15c0-9 10-6.5 8-21"/><path d="M24 18c.38 2.91-5.55 7.37-8 9-3 2-2.82 4.34-5 4-1.042-.94 1.41-3.04 0-3-1 0 .19 1.23-1 2-1 0-4.003 1-4-4 0-2 6-12 6-12s1.89-1.9 2-3.5c-.73-.994-.5-2-.5-3 1-1 3 2.5 3 2.5h2s.78-1.992 2.5-3c1 0 1 3 1 3"/></g></svg>',
+  bP: '<svg viewBox="0 0 45 45" width="40" height="40"><path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z" fill="#090d16" stroke="#e2e8f0" stroke-width="1.4" stroke-linecap="round"/></svg>'
 };
+function sqToCoords(sq) {
+  return { f: sq.charCodeAt(0) - 97, r: parseInt(sq[1], 10) - 1 };
+}
 
+function coordsToSq(f, r) {
+  if (f < 0 || f > 7 || r < 0 || r > 7) return null;
+  return String.fromCharCode(97 + f) + (r + 1);
+}
+
+function getPseudoMoves(board, sq) {
+  const p = board[sq];
+  if (!p) return new Array();
+  const color = p[0];
+  const type = p[1];
+  const { f, r } = sqToCoords(sq);
+  const moves = new Array();
+
+  const addIfValid = (nf, nr) => {
+    const tSq = coordsToSq(nf, nr);
+    if (!tSq) return false;
+    const occ = board[tSq];
+    if (!occ) { moves.push(tSq); return true; }
+    if (occ[0] !== color) moves.push(tSq);
+    return false;
+  };
+
+  if (type === 'P') {
+    const dir = color === 'w' ? 1 : -1;
+    const startRank = color === 'w' ? 1 : 6;
+    const fwd1 = coordsToSq(f, r + dir);
+    if (fwd1 && !board[fwd1]) {
+      moves.push(fwd1);
+      const fwd2 = coordsToSq(f, r + 2 * dir);
+      if (r === startRank && fwd2 && !board[fwd2]) moves.push(fwd2);
+    }
+    new Array(-1, 1).forEach(df => {
+      const capSq = coordsToSq(f + df, r + dir);
+      if (capSq && board[capSq] && board[capSq][0] !== color) moves.push(capSq);
+    });
+  } else if (type === 'N') {
+    new Array(new Array(1,2), new Array(2,1), new Array(-1,2), new Array(-2,1), new Array(1,-2), new Array(2,-1), new Array(-1,-2), new Array(-2,-1)).forEach(([df, dr]) => addIfValid(f + df, r + dr));
+  } else if (type === 'K') {
+    for (let df = -1; df <= 1; df++) {
+      for (let dr = -1; dr <= 1; dr++) {
+        if (df !== 0 || dr !== 0) addIfValid(f + df, r + dr);
+      }
+    }
+    if (color === 'w' && sq === 'e1' && !board['f1'] && !board['g1'] && board['h1'] === 'wR') moves.push('g1');
+    if (color === 'b' && sq === 'e8' && !board['f8'] && !board['g8'] && board['h8'] === 'bR') moves.push('g8');
+  } else {
+    const dirs = new Array();
+    if (type === 'R' || type === 'Q') dirs.push(new Array(1,0), new Array(-1,0), new Array(0,1), new Array(0,-1));
+    if (type === 'B' || type === 'Q') dirs.push(new Array(1,1), new Array(1,-1), new Array(-1,1), new Array(-1,-1));
+    dirs.forEach(([df, dr]) => {
+      for (let step = 1; step < 8; step++) {
+        if (!addIfValid(f + df * step, r + dr * step)) break;
+      }
+    });
+  }
+  return moves;
+}
+
+function getAllSideMoves(board, side) {
+  const all = new Array();
+  Object.keys(board).forEach(sq => {
+    if (board[sq] && board[sq][0] === side) {
+      getPseudoMoves(board, sq).forEach(to => all.push({ from: sq, to }));
+    }
+  });
+  return all;
+}
+
+const PIECE_VAL = { P: 100, N: 320, B: 330, R: 500, Q: 900, K: 20000 };
+
+function pickAiReply(aiSide) {
+  const moves = getAllSideMoves(chessBoardState, aiSide);
+  if (!moves.length) return null;
+
+  let bestScore = -999999;
+  let bestMoves = new Array();
+
+  moves.forEach(mv => {
+    const target = chessBoardState[mv.to];
+    let score = (Math.random() * (chessDifficulty === 'master' ? 12 : 45));
+    if (target) score += PIECE_VAL[target[1]] * 10;
+    if (new Array('d4','e4','d5','e5').includes(mv.to)) score += 35;
+    if (new Array('c3','f3','c6','f6').includes(mv.to)) score += 20;
+
+    if (score > bestScore) {
+      bestScore = score;
+      bestMoves = new Array(mv);
+    } else if (Math.abs(score - bestScore) < 5) {
+      bestMoves.push(mv);
+    }
+  });
+  return bestMoves[Math.floor(Math.random() * bestMoves.length)];
+}
 function initChessSession() {
   chessBoardState = {
     a8: 'bR', b8: 'bN', c8: 'bB', d8: 'bQ', e8: 'bK', f8: 'bB', g8: 'bN', h8: 'bR',
@@ -886,36 +995,35 @@ function initChessSession() {
     a1: 'wR', b1: 'wN', c1: 'wB', d1: 'wQ', e1: 'wK', f1: 'wB', g1: 'wN', h1: 'wR'
   };
   chessSelectedSq = null;
-  chessMoveStep = 0;
+  chessLegalTargets = new Array();
   chessMoveLog = new Array();
   chessLastFrom = null;
   chessLastTo = null;
 
-  const op = currentMod.simConfig.openings[chessOpeningIdx];
-  if (op && op.preMove) {
-    applyChessMove(op.preMove.from, op.preMove.to);
-    chessMoveLog.push(op.preMove.san);
-    chessStatusMsg = 'Black to move — Play your response';
+  if (chessPlayerSide === 'b') {
+    const aiFirst = pickAiReply('w');
+    if (aiFirst) {
+      executeChessMove(aiFirst.from, aiFirst.to);
+      chessMoveLog.push('1. ' + aiFirst.from + '-' + aiFirst.to);
+    }
+    chessStatusMsg = 'Black to move — Play freely';
   } else {
-    chessStatusMsg = 'White to move — Play your first move';
+    chessStatusMsg = 'White to move — Play freely';
   }
-  chessSubMsg = op.name + ' (' + op.eco + ')';
+  const op = currentMod.simConfig.openings[chessOpeningIdx];
+  chessSubMsg = 'Target Theory: ' + op.name + ' (' + op.eco + ')';
 }
 
-function applyChessMove(from, to) {
+function executeChessMove(from, to) {
   const piece = chessBoardState[from];
   if (!piece) return;
   delete chessBoardState[from];
-  chessBoardState[to] = piece;
-  // Handle kingside castling rook jump
-  if (piece === 'wK' && from === 'e1' && to === 'g1') {
-    delete chessBoardState['h1'];
-    chessBoardState['f1'] = 'wR';
-  }
-  if (piece === 'bK' && from === 'e8' && to === 'g8') {
-    delete chessBoardState['h8'];
-    chessBoardState['f8'] = 'bR';
-  }
+  if (piece === 'wP' && to[1] === '8') chessBoardState[to] = 'wQ';
+  else if (piece === 'bP' && to[1] === '1') chessBoardState[to] = 'bQ';
+  else chessBoardState[to] = piece;
+
+  if (piece === 'wK' && from === 'e1' && to === 'g1') { delete chessBoardState['h1']; chessBoardState['f1'] = 'wR'; }
+  if (piece === 'bK' && from === 'e8' && to === 'g8') { delete chessBoardState['h8']; chessBoardState['f8'] = 'bR'; }
   chessLastFrom = from;
   chessLastTo = to;
 }
@@ -923,31 +1031,21 @@ function applyChessMove(from, to) {
 function renderChessWorkspace(leftEl, centerEl, rightEl) {
   const op = currentMod.simConfig.openings[chessOpeningIdx];
 
-  // Left: Move History Log
   const logBox = document.createElement('div');
   logBox.className = 'ws-panel-box';
-  const lHdr = document.createElement('span');
-  lHdr.className = 'ws-label';
-  lHdr.textContent = 'THIS RUN // ' + op.eco;
-  const opTitle = document.createElement('div');
-  opTitle.style.fontWeight = '700';
-  opTitle.style.fontSize = '13px';
-  opTitle.style.marginBottom = '10px';
-  opTitle.textContent = op.name;
-
+  const lHdr = document.createElement('span'); lHdr.className = 'ws-label'; lHdr.textContent = 'LIVE MOVE LOG';
   const movesDiv = document.createElement('div');
   movesDiv.className = 'mono text-secondary';
   movesDiv.style.fontSize = '12px';
   movesDiv.style.lineHeight = '1.8';
   movesDiv.textContent = chessMoveLog.length ? chessMoveLog.join('  ') : 'No moves played yet.';
-  logBox.append(lHdr, opTitle, movesDiv);
+  logBox.append(lHdr, movesDiv);
   leftEl.appendChild(logBox);
 
-  // Center: Prompt Header + 8x8 Board
   const hdr = document.createElement('div');
   hdr.style.textAlign = 'center';
   const bigMsg = document.createElement('div');
-  bigMsg.style.fontSize = '24px';
+  bigMsg.style.fontSize = '22px';
   bigMsg.style.fontWeight = '900';
   bigMsg.textContent = chessStatusMsg;
   const subMsg = document.createElement('div');
@@ -961,126 +1059,143 @@ function renderChessWorkspace(leftEl, centerEl, rightEl) {
   const boardEl = document.createElement('div');
   boardEl.className = 'chess-board';
 
-  const files = op.side === 'black'
-    ? new Array('h', 'g', 'f', 'e', 'd', 'c', 'b', 'a')
-    : new Array('a', 'b', 'c', 'd', 'e', 'f', 'g', 'h');
-  const ranks = op.side === 'black'
-    ? new Array('1', '2', '3', '4', '5', '6', '7', '8')
-    : new Array('8', '7', '6', '5', '4', '3', '2', '1');
+  const files = chessPlayerSide === 'b' ? new Array('h','g','f','e','d','c','b','a') : new Array('a','b','c','d','e','f','g','h');
+  const ranks = chessPlayerSide === 'b' ? new Array('1','2','3','4','5','6','7','8') : new Array('8','7','6','5','4','3','2','1');
 
   ranks.forEach((rk, rIdx) => {
     files.forEach((fl, fIdx) => {
       const sqName = fl + rk;
       const sq = document.createElement('div');
-      const isLight = (rIdx + fIdx) % 2 === 0;
-      sq.className = 'chess-sq ' + (isLight ? 'light' : 'dark');
+      sq.className = 'chess-sq ' + ((rIdx + fIdx) % 2 === 0 ? 'light' : 'dark');
       if (chessSelectedSq === sqName) sq.classList.add('selected');
       if (chessLastFrom === sqName || chessLastTo === sqName) sq.classList.add('last-move');
-
+      if (chessLegalTargets.includes(sqName)) {
+        sq.classList.add(chessBoardState[sqName] ? 'legal-capture' : 'legal-dot');
+      }
       const pCode = chessBoardState[sqName];
-      if (pCode) sq.textContent = PIECE_UNICODE[pCode];
-
+      if (pCode) sq.innerHTML = SVG_PIECES[pCode];
       sq.onclick = () => handleChessSquareClick(sqName);
       boardEl.appendChild(sq);
     });
   });
-
   centerEl.appendChild(boardEl);
 
-  const newRunBtn = document.createElement('button');
-  newRunBtn.className = 'btn-primary';
-  newRunBtn.textContent = 'NEW RUN';
-  newRunBtn.onclick = () => { initChessSession(); renderWorkspace(); };
-  centerEl.appendChild(newRunBtn);
+  const newBtn = document.createElement('button');
+  newBtn.className = 'btn-primary';
+  newBtn.textContent = 'NEW GAME';
+  newBtn.onclick = () => { initChessSession(); renderWorkspace(); };
+  centerEl.appendChild(newBtn);
 
-  // Right: Opening & Difficulty Controls
+  // Right Controls: Side, Difficulty & Reference Openings
   const ctrlBox = document.createElement('div');
   ctrlBox.className = 'ws-panel-box';
-  const oLbl = document.createElement('span');
-  oLbl.className = 'ws-label';
-  oLbl.textContent = 'OPENING LINE';
-  ctrlBox.appendChild(oLbl);
+
+  const sideLbl = document.createElement('span'); sideLbl.className = 'ws-label'; sideLbl.textContent = 'PLAY AS';
+  const sideRow = document.createElement('div'); sideRow.className = 'ws-control-group'; sideRow.style.marginBottom = '14px';
+  new Array({ id: 'w', label: 'White' }, { id: 'b', label: 'Black' }).forEach(s => {
+    const b = document.createElement('button');
+    if (chessPlayerSide === s.id) b.className = 'btn-primary';
+    b.textContent = s.label;
+    b.onclick = () => { chessPlayerSide = s.id; initChessSession(); renderWorkspace(); };
+    sideRow.appendChild(b);
+  });
+
+  const diffLbl = document.createElement('span'); diffLbl.className = 'ws-label'; diffLbl.textContent = 'AI STRENGTH';
+  const diffRow = document.createElement('div'); diffRow.className = 'ws-control-group'; diffRow.style.marginBottom = '14px';
+  new Array({ id: 'club', label: 'Club' }, { id: 'master', label: 'Master' }).forEach(df => {
+    const b = document.createElement('button');
+    if (chessDifficulty === df.id) b.className = 'btn-primary';
+    b.textContent = df.label;
+    b.onclick = () => { chessDifficulty = df.id; renderWorkspace(); };
+    diffRow.appendChild(b);
+  });
+
+  const opLbl = document.createElement('span'); opLbl.className = 'ws-label'; opLbl.textContent = 'REFERENCE LINES';
+  ctrlBox.append(sideLbl, sideRow, diffLbl, diffRow, opLbl);
 
   currentMod.simConfig.openings.forEach((item, idx) => {
     const b = document.createElement('button');
-    b.style.width = '100%';
-    b.style.textAlign = 'left';
-    b.style.marginBottom = '6px';
-    if (idx === chessOpeningIdx) b.className = 'btn-primary';
+    b.style.width = '100%'; b.style.textAlign = 'left'; b.style.marginBottom = '6px';
+    if (idx === chessOpeningIdx) b.className = 'btn-outline-cyan';
     b.textContent = item.eco + ' // ' + item.name;
     b.onclick = () => { chessOpeningIdx = idx; initChessSession(); renderWorkspace(); };
     ctrlBox.appendChild(b);
   });
-
   rightEl.appendChild(ctrlBox);
 }
 
 function handleChessSquareClick(sqName) {
-  const op = currentMod.simConfig.openings[chessOpeningIdx];
-  if (!op || chessMoveStep >= op.moves.length) return;
-
-  const expected = op.moves[chessMoveStep];
-  const playerPrefix = op.side === 'black' ? 'b' : 'w';
   const clickedPiece = chessBoardState[sqName];
-
-  if (clickedPiece && clickedPiece.startsWith(playerPrefix)) {
+  if (clickedPiece && clickedPiece.startsWith(chessPlayerSide)) {
     chessSelectedSq = sqName;
+    chessLegalTargets = getPseudoMoves(chessBoardState, sqName);
     renderWorkspace();
     return;
   }
 
-  if (chessSelectedSq) {
-    if (chessSelectedSq === expected.from && sqName === expected.to) {
-      applyChessMove(expected.from, expected.to);
-      chessMoveLog.push(expected.san);
-      chessSelectedSq = null;
-      chessMoveStep++;
-      runStreak++;
+  if (chessSelectedSq && chessLegalTargets.includes(sqName)) {
+    executeChessMove(chessSelectedSq, sqName);
+    chessMoveLog.push(chessSelectedSq + '-' + sqName);
+    chessSelectedSq = null;
+    chessLegalTargets = new Array();
+    runStreak++;
 
-      if (chessMoveStep < op.moves.length) {
-        applyChessMove(expected.replyFrom, expected.replyTo);
-        chessMoveLog.push(expected.replySan);
-        chessStatusMsg = 'Move ' + (chessMoveStep + 1) + ' of ' + op.moves.length;
-        chessSubMsg = 'Clean move! Play next theory response.';
-      } else {
-        cleanRuns++;
-        chessStatusMsg = op.moves.length + ' moves without a slip!';
-        chessSubMsg = 'Opening line completed cleanly.';
-        if (typeof logTelemetryRun === 'function') {
-          logTelemetryRun('Languages & Hobbies', op.moves.length, false, 100, runStreak);
-        }
-      }
+    const aiSide = chessPlayerSide === 'w' ? 'b' : 'w';
+    const aiReply = pickAiReply(aiSide);
+    if (aiReply) {
+      executeChessMove(aiReply.from, aiReply.to);
+      chessMoveLog.push(aiReply.from + '-' + aiReply.to);
+      chessStatusMsg = 'Your move — Play freely';
+      chessSubMsg = 'Last AI move: ' + aiReply.from + ' → ' + aiReply.to;
     } else {
-      runStreak = 0;
-      chessStatusMsg = 'Slip detected — Run halted';
-      chessSubMsg = expected.hint;
-      chessSelectedSq = null;
+      chessStatusMsg = 'Game complete!';
+    }
+    if (typeof logTelemetryRun === 'function') {
+      logTelemetryRun('Languages & Hobbies', 1, false, 100, runStreak);
     }
     renderWorkspace();
   }
 }
 
 /* ==========================================================================
-   WEB-AUDIO PLAYABLE PIANO KEYBOARD (H002 MUSIC THEORY)
+   MULTI-HARMONIC ACOUSTIC PIANO & LIVE MUSICAL STAFF (H002)
    ========================================================================== */
 
 let audioCtx = null;
 
-function playPianoTone(freq) {
+function playAcousticPiano(freq) {
   if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-  const osc = audioCtx.createOscillator();
-  const gain = audioCtx.createGain();
-  osc.type = 'triangle';
-  osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-  gain.gain.setValueAtTime(0.22, audioCtx.currentTime);
-  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.75);
-  osc.connect(gain);
-  gain.connect(audioCtx.destination);
-  osc.start();
-  osc.stop(audioCtx.currentTime + 0.75);
+  const now = audioCtx.currentTime;
+
+  const filter = audioCtx.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.frequency.setValueAtTime(freq * 6, now);
+  filter.frequency.exponentialRampToValueAtTime(freq * 1.4, now + 1.2);
+  filter.connect(audioCtx.destination);
+
+  const harmonics = new Array(
+    { mult: 1.0, gain: 0.32, type: 'triangle' },
+    { mult: 2.0, gain: 0.14, type: 'sine' },
+    { mult: 3.0, gain: 0.06, type: 'sine' },
+    { mult: 1.002, gain: 0.12, type: 'sine' }
+  );
+
+  harmonics.forEach(h => {
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.type = h.type;
+    osc.frequency.setValueAtTime(freq * h.mult, now);
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(h.gain, now + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0008, now + 1.5);
+    osc.connect(g);
+    g.connect(filter);
+    osc.start(now);
+    osc.stop(now + 1.55);
+  });
 }
 
-const origDrawSim = drawInteractiveSim;
+const origDrawSim2 = drawInteractiveSim;
 drawInteractiveSim = function(centerEl) {
   if (currentMod && currentMod.simConfig && currentMod.simConfig.type === 'piano_staff') {
     stopSimAnimation();
@@ -1095,20 +1210,55 @@ drawInteractiveSim = function(centerEl) {
     const readout = document.createElement('div');
     readout.className = 'mono text-cyan';
     readout.style.fontSize = '13px';
-    readout.style.marginBottom = '14px';
-    readout.textContent = 'CLICK ANY KEY TO HEAR PITCH & INSPECT FREQUENCY';
+    readout.style.marginBottom = '10px';
+    readout.textContent = 'ACOUSTIC PIANO & TREBLE STAFF — CLICK ANY KEY';
+
+    const staffCanvas = document.createElement('canvas');
+    staffCanvas.width = 420;
+    staffCanvas.height = 110;
+    staffCanvas.style.marginBottom = '12px';
+
+    const drawStaff = (noteY, isSharp) => {
+      const sctx = staffCanvas.getContext('2d');
+      sctx.clearRect(0, 0, 420, 110);
+      sctx.strokeStyle = '#64748b';
+      sctx.lineWidth = 1.2;
+      for (let i = 0; i < 5; i++) {
+        const y = 30 + i * 12;
+        sctx.beginPath(); sctx.moveTo(60, y); sctx.lineTo(360, y); sctx.stroke();
+      }
+      sctx.fillStyle = '#22d3ee';
+      sctx.font = '36px serif';
+      sctx.fillText('𝄞', 72, 74);
+
+      if (noteY !== null) {
+        if (noteY >= 88) {
+          sctx.strokeStyle = '#fbbf24';
+          sctx.beginPath(); sctx.moveTo(192, 90); sctx.lineTo(228, 90); sctx.stroke();
+        }
+        sctx.fillStyle = '#fbbf24';
+        sctx.beginPath();
+        sctx.ellipse(210, noteY, 8, 6, -0.25, 0, Math.PI * 2);
+        sctx.fill();
+        if (isSharp) {
+          sctx.font = '16px JetBrains Mono, monospace';
+          sctx.fillText('#', 186, noteY + 5);
+        }
+      }
+    };
+    drawStaff(null, false);
 
     const keysWrap = document.createElement('div');
     keysWrap.className = 'piano-keys';
 
     const notes = new Array(
-      { name: 'C4', freq: 261.63, black: false }, { name: 'C#4', freq: 277.18, black: true },
-      { name: 'D4', freq: 293.66, black: false }, { name: 'D#4', freq: 311.13, black: true },
-      { name: 'E4', freq: 329.63, black: false }, { name: 'F4', freq: 349.23, black: false },
-      { name: 'F#4', freq: 369.99, black: true }, { name: 'G4', freq: 392.00, black: false },
-      { name: 'G#4', freq: 415.30, black: true }, { name: 'A4', freq: 440.00, black: false },
-      { name: 'A#4', freq: 466.16, black: true }, { name: 'B4', freq: 493.88, black: false },
-      { name: 'C5', freq: 523.25, black: false }
+      { name: 'C4', freq: 261.63, black: false, y: 90 }, { name: 'C#4', freq: 277.18, black: true, y: 90 },
+      { name: 'D4', freq: 293.66, black: false, y: 84 }, { name: 'D#4', freq: 311.13, black: true, y: 84 },
+      { name: 'E4', freq: 329.63, black: false, y: 78 }, { name: 'F4', freq: 349.23, black: false, y: 72 },
+      { name: 'F#4', freq: 369.99, black: true, y: 72 }, { name: 'G4', freq: 392.00, black: false, y: 66 },
+      { name: 'G#4', freq: 415.30, black: true, y: 66 }, { name: 'A4', freq: 440.00, black: false, y: 60 },
+      { name: 'A#4', freq: 466.16, black: true, y: 60 }, { name: 'B4', freq: 493.88, black: false, y: 54 },
+      { name: 'C5', freq: 523.25, black: false, y: 48 }
     );
 
     notes.forEach(n => {
@@ -1116,21 +1266,21 @@ drawInteractiveSim = function(centerEl) {
       k.className = n.black ? 'piano-black' : 'piano-white';
       k.textContent = n.name;
       k.onclick = () => {
-        playPianoTone(n.freq);
-        readout.textContent = 'NOTE: ' + n.name + '  //  FREQUENCY: ' + n.freq.toFixed(2) + ' Hz';
+        playAcousticPiano(n.freq);
+        drawStaff(n.y, n.black);
+        readout.textContent = 'PITCH: ' + n.name + '  //  ' + n.freq.toFixed(2) + ' Hz';
         k.classList.add('active-key');
         setTimeout(() => k.classList.remove('active-key'), 220);
       };
       keysWrap.appendChild(k);
     });
 
-    box.append(readout, keysWrap);
+    box.append(readout, staffCanvas, keysWrap);
     centerEl.appendChild(box);
     return;
   }
-  origDrawSim(centerEl);
+  origDrawSim2(centerEl);
 };
 
-// BOOT APPLICATION
 renderLabGrid('all');
 if (typeof renderTelemetry === 'function') renderTelemetry();
