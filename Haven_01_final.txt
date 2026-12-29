@@ -1,0 +1,1262 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Haven_01 // Subject 001 (n=1)</title>
+   <script src="https://tailwindcss.com"></script>
+  <link rel="preconnect" href="//https://googleapis.com">
+  <link rel="preconnect" href="https://gstatic.com" crossorigin>
+  <link href="https://googleapis.com" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            bg: '#080b12',
+            surface: '#0d121d',
+            surface2: '#121927',
+            border: '#1e293b',
+            cyanHud: '#38bdf8',
+            amberHud: '#f59e0b',
+            emeraldHud: '#10b981',
+            muted: '#7c8ba1',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #080b12;
+      color: #f1f5f9;
+      font-family: 'Inter', sans-serif;
+    }
+    .blueprint-grid {
+      background-image:
+        linear-gradient(to right, rgba(56, 189, 248, 0.045) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(56, 189, 248, 0.045) 1px, transparent 1px);
+      background-size: 44px 44px;
+    }
+    .hud-box {
+      position: relative;
+      background: rgba(13, 18, 29, 0.88);
+      border: 1px solid #1e293b;
+    }
+    .hud-box::before, .hud-box::after {
+      content: '';
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      pointer-events: none;
+    }
+    .hud-box::before {
+      top: -1px;
+      left: -1px;
+      border-top: 2px solid #38bdf8;
+      border-left: 2px solid #38bdf8;
+    }
+    .hud-box::after {
+      bottom: -1px;
+      right: -1px;
+      border-bottom: 2px solid #38bdf8;
+      border-right: 2px solid #38bdf8;
+    }
+    .page-view { display: none; }
+    .page-view.active { display: block; animation: fadeIn 0.2s ease-out; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #080b12; }
+    ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #38bdf8; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between blueprint-grid selection:bg-sky-500/30 selection:text-sky-200">
+
+  <!-- TOP HUD NAVIGATION -->
+  <header class="sticky top-0 z-40 bg-[#080b12]/90 backdrop-blur-md border-b border-border">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
+      <button onclick="navigate('home')" class="flex items-center gap-2.5 font-mono text-left group">
+        <span class="px-1.5 py-0.5 border border-sky-400 text-sky-400 text-xs font-bold">[1]</span>
+        <span class="font-bold text-white tracking-tight text-sm sm:text-base group-hover:text-sky-400 transition">Haven_01</span>
+      </button>
+
+      <nav class="flex items-center gap-1 sm:gap-3 font-mono text-[11px] sm:text-xs tracking-wider">
+        <button onclick="navigate('home')" id="nav-home" class="nav-link px-2.5 py-1.5 text-sky-400 font-semibold">[ HOME ]</button>
+        <a href="https://www.linkedin.com/in/haven-howard-psu-me/" target="_blank" rel="noopener" class="px-2.5 py-1.5 text-muted hover:text-white transition">LINKEDIN ↗</a>
+        <button onclick="navigate('lab')" id="nav-lab" class="nav-link px-2.5 py-1.5 text-muted hover:text-white transition">LAB</button>
+        <button onclick="navigate('prj')" id="nav-prj" class="nav-link px-2.5 py-1.5 text-muted hover:text-white transition">PRJ-001</button>
+        <button onclick="navigate('resume')" id="nav-resume" class="nav-link px-2.5 py-1.5 text-muted hover:text-white transition">RESUME</button>
+      </nav>
+
+      <div class="hidden md:flex items-center gap-2 font-mono text-xs text-muted">
+        <span class="text-sky-400">SYS // ONLINE</span>
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN VIEWPORT -->
+  <main class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12 flex-grow">
+
+    <!-- =========================================================
+         VIEW 1: HOME PAGE
+    ========================================================== -->
+    <section id="view-home" class="page-view active space-y-12">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center pt-2 sm:pt-6">
+        <div class="lg:col-span-7 space-y-6">
+          <div class="font-mono text-xs tracking-[0.2em] text-sky-400 uppercase">
+            SUBJECT 001 // N=1
+          </div>
+          <h1 class="text-4xl sm:text-6xl font-black tracking-tight uppercase leading-[1.03] text-white">
+            I TEACH MYSELF<br/>
+            MATERIAL TO BE<br/>
+            <span class="text-sky-400">SMARTER</span>
+          </h1>
+          <p class="text-muted text-sm sm:text-base max-w-xl leading-relaxed">
+            Self-studying engineering systems, scientific computing, languages, and music theory — logging the drills, timed exams, and failures along the way.
+          </p>
+          <div class="flex flex-wrap gap-3 pt-1 font-mono text-xs tracking-wider">
+            <button onclick="navigate('lab')" class="px-5 py-3 bg-sky-400 text-slate-950 font-bold uppercase hover:bg-sky-300 transition">
+              ENTER LAB →
+            </button>
+            <button onclick="navigate('prj')" class="px-5 py-3 border border-sky-400/60 text-sky-400 font-semibold uppercase hover:bg-sky-400/10 transition">
+              PRJ-001 // TELEMETRY
+            </button>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 flex justify-center">
+          <div class="relative w-72 h-72 sm:w-80 sm:h-80 flex items-center justify-center">
+            <canvas id="globeCanvas" width="320" height="320" class="w-full h-full"></canvas>
+            <div class="absolute bottom-2 right-2 font-mono text-[10px] text-sky-400/70 tracking-widest">
+              ORBITAL // FRAME 01
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom 3-Column Telemetry Strip -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5 pt-4">
+        <!-- Card 1: Latest Experiment -->
+        <div class="hud-box p-5 flex flex-col justify-between space-y-5">
+          <div>
+            <div class="flex items-center justify-between font-mono text-[11px] text-muted border-b border-border pb-2.5">
+              <span>LATEST EXPERIMENT</span>
+              <span class="text-sky-400 font-semibold">EXP-002</span>
+            </div>
+            <h2 class="text-lg font-bold text-white mt-4">Circuits &amp; Electromagnetism</h2>
+            <p class="text-xs text-muted mt-1.5 leading-relaxed">
+              Building intuition in nodal/mesh analysis, RC/RL transients, and Maxwell fundamentals via mistake-stopper drills.
+            </p>
+          </div>
+          <div class="flex items-center justify-between pt-2 border-t border-border/60 font-mono text-xs">
+            <span class="px-2 py-0.5 bg-amber-500/10 text-amber-400 border border-amber-500/30 text-[11px]">IN PROGRESS</span>
+            <button onclick="openModule('E002', 'learn')" class="text-sky-400 hover:underline">Open drill →</button>
+          </div>
+        </div>
+
+        <!-- Card 2: PRJ-001 Snapshot -->
+        <div class="hud-box p-5 flex flex-col justify-between space-y-5">
+          <div>
+            <div class="flex items-center justify-between font-mono text-[11px] text-muted border-b border-border pb-2.5">
+              <span>PRJ-001</span>
+              <span class="text-sky-400 font-semibold">TELEMETRY</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 mt-4 font-mono">
+              <div class="bg-[#080b12] border border-border p-2.5">
+                <div class="text-[10px] text-muted">SOLVED</div>
+                <div id="home-stat-solved" class="text-lg font-bold text-white mt-0.5">0</div>
+              </div>
+              <div class="bg-[#080b12] border border-border p-2.5">
+                <div class="text-[10px] text-muted">FE AVG</div>
+                <div id="home-stat-fe" class="text-lg font-bold text-sky-400 mt-0.5">0%</div>
+              </div>
+              <div class="bg-[#080b12] border border-border p-2.5">
+                <div class="text-[10px] text-muted">STREAK</div>
+                <div id="home-stat-streak" class="text-lg font-bold text-emerald-400 mt-0.5">0d</div>
+              </div>
+            </div>
+          </div>
+          <div class="flex items-center justify-between pt-2 border-t border-border/60 font-mono text-xs">
+            <span id="home-telemetry-mode" class="text-[11px] text-muted">MODE: VISITOR (LOCAL)</span>
+            <button onclick="navigate('prj')" class="text-sky-400 hover:underline">Open file →</button>
+          </div>
+        </div>
+
+        <!-- Card 3: Channels -->
+        <div class="hud-box p-5 flex flex-col justify-between space-y-4">
+          <div>
+            <div class="flex items-center justify-between font-mono text-[11px] text-muted border-b border-border pb-2.5">
+              <span>CHANNELS</span>
+              <span class="text-sky-400 font-semibold">03</span>
+            </div>
+            <ul class="mt-3 space-y-2.5 font-mono text-xs">
+              <li>
+                <a data-link="linkedin" href="#" target="_blank" rel="noopener" class="flex items-center justify-between p-2 bg-[#080b12] border border-border hover:border-sky-400 transition">
+                  <span>LinkedIn <span class="text-muted">/haven-howard-psu-me</span></span>
+                  <span class="text-sky-400">↗</span>
+                </a>
+              </li>
+              <li>
+                <a data-link="instagram" href="#" target="_blank" rel="noopener" class="flex items-center justify-between p-2 bg-[#080b12] border border-border hover:border-sky-400 transition">
+                  <span>Instagram <span class="text-muted">@yoits.safe</span></span>
+                  <span class="text-sky-400">↗</span>
+                </a>
+              </li>
+              <li>
+                <a data-link="tiktok" href="#" target="_blank" rel="noopener" class="flex items-center justify-between p-2 bg-[#080b12] border border-border hover:border-sky-400 transition">
+                  <span>TikTok <span class="text-muted">@yoits.safe</span></span>
+                  <span class="text-sky-400">↗</span>
+                </a>
+              </li>
+            </ul>
+          </div>
+          <div class="flex items-center justify-between pt-2 border-t border-border/60 font-mono text-xs">
+            <span class="text-muted text-[11px]">DIRECT FEED</span>
+            <button onclick="navigate('resume')" class="text-sky-400 hover:underline">Case files →</button>
+          </div>
+        </div>
+
+    <!-- =========================================================
+         VIEW 2: LAB (ALL 14 INTERACTIVE MODULES)
+    ========================================================== -->
+     </div>
+    </section>
+    <section id="view-lab" class="page-view space-y-10">
+      <div class="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-6">
+        <div>
+          <div class="font-mono text-xs tracking-[0.2em] text-sky-400">SUBJECT 001 // INTERACTIVE LAB</div>
+          <h1 class="text-3xl sm:text-5xl font-black uppercase tracking-tight text-white mt-1">TRAINING MODULES</h1>
+          <p class="text-sm text-muted mt-2 max-w-2xl">
+            Every module supports <span class="text-white font-medium">EXPLORE</span> (reference &amp; worked concepts), <span class="text-sky-400 font-medium">LEARN</span> (step-by-step mistake-stopper drills), and <span class="text-amber-400 font-medium">TEST</span> (timed exam simulation).
+          </p>
+        </div>
+        <div class="flex flex-wrap gap-1.5 font-mono text-xs">
+          <button onclick="filterTrack('all')" class="track-filter px-3 py-1.5 bg-sky-400 text-slate-950 font-bold" data-track="all">ALL [14]</button>
+          <button onclick="filterTrack('eng')" class="track-filter px-3 py-1.5 bg-surface border border-border text-muted hover:text-white" data-track="eng">ENGINEERING [06]</button>
+          <button onclick="filterTrack('code')" class="track-filter px-3 py-1.5 bg-surface border border-border text-muted hover:text-white" data-track="code">CODE [03]</button>
+          <button onclick="filterTrack('lang')" class="track-filter px-3 py-1.5 bg-surface border border-border text-muted hover:text-white" data-track="lang">LANGUAGES [03]</button>
+          <button onclick="filterTrack('hobby')" class="track-filter px-3 py-1.5 bg-surface border border-border text-muted hover:text-white" data-track="hobby">HOBBIES [02]</button>
+        </div>
+      </div>
+
+      <!-- Dynamic Module Cards Container -->
+      <div id="lab-grid" class="space-y-10"></div>
+    </section>
+    <!-- =========================================================
+         VIEW 3: PRJ-001 (PROJECT KNIGHT TELEMETRY)
+    ========================================================== -->
+    <section id="view-prj" class="page-view space-y-8">
+      <div class="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <div class="font-mono text-xs tracking-[0.2em] text-sky-400">SUBJECT 001 // TELEMETRY</div>
+          <h1 class="text-3xl sm:text-5xl font-black uppercase tracking-tight text-white mt-1">PROJECT KNIGHT // PRJ-001</h1>
+          <p class="text-sm text-muted mt-1.5">
+            Personal stats &amp; cognitive telemetry: problem-solving volume, FE readiness, study consistency, and domain mastery.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 font-mono text-xs">
+          <div class="inline-flex border border-border bg-surface p-1">
+            <button id="btn-mode-visitor" onclick="setTelemetryMode('visitor')" class="px-3 py-1.5 bg-sky-400 text-slate-950 font-bold">
+              YOUR STATS (LOCAL)
+            </button>
+            <button id="btn-mode-haven" onclick="setTelemetryMode('haven')" class="px-3 py-1.5 text-muted hover:text-white">
+              HAVEN'S LOG (N=1)
+            </button>
+          </div>
+          <button id="btn-reset-stats" onclick="resetVisitorStats()" class="px-3 py-2 border border-border bg-surface text-muted hover:text-rose-400 hover:border-rose-500/40 transition" title="Clear your local browser telemetry">
+            RESET
+          </button>
+        </div>
+      </div>
+
+      <!-- Live Telemetry Status Bar -->
+      <div class="hud-box px-4 py-3 flex flex-wrap items-center justify-between gap-3 font-mono text-xs">
+        <div class="flex items-center gap-2 text-emerald-400">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span>TELEMETRY FEED ONLINE</span>
+        </div>
+        <div class="text-muted">SOURCE // <span id="tel-source" class="text-white">BROWSER LOCALSTORAGE</span></div>
+        <div class="text-muted">SESSIONS LOGGED // <span id="tel-sessions" class="text-sky-400 font-bold">0</span></div>
+        <div class="text-muted">LAST SESSION // <span id="tel-last" class="text-white">NONE YET</span></div>
+      </div>
+
+      <!-- Main Telemetry Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left Panel: Domain Mastery Scan -->
+        <div class="lg:col-span-5 hud-box p-5 flex flex-col justify-between space-y-5">
+          <div class="flex items-center justify-between font-mono text-xs border-b border-border pb-2.5">
+            <span class="text-muted">DOMAIN MASTERY SCAN</span>
+            <span class="text-sky-400">6 ACTIVE SECTORS</span>
+          </div>
+
+          <div class="relative py-2 flex items-center justify-center">
+            <svg viewBox="0 0 260 260" class="w-56 h-56">
+              <circle cx="130" cy="130" r="105" fill="none" stroke="#1e293b" stroke-width="1" stroke-dasharray="4 4"/>
+              <circle cx="130" cy="130" r="75" fill="none" stroke="#38bdf8" stroke-opacity="0.25" stroke-width="1"/>
+              <circle cx="130" cy="130" r="42" fill="none" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="1"/>
+              <polygon points="130,30 216,80 216,180 130,230 44,180 44,80" fill="rgba(56,189,248,0.06)" stroke="#38bdf8" stroke-width="1.5"/>
+              <line x1="130" y1="30" x2="130" y2="230" stroke="#1e293b" stroke-width="1"/>
+              <line x1="44" y1="80" x2="216" y2="180" stroke="#1e293b" stroke-width="1"/>
+              <line x1="216" y1="80" x2="44" y2="180" stroke="#1e293b" stroke-width="1"/>
+              <circle cx="130" cy="130" r="6" fill="#38bdf8"/>
+            </svg>
+          </div>
+
+          <div id="domain-bars" class="space-y-3 font-mono text-xs"></div>
+        </div>
+
+        <!-- Right Panel: KPIs + Rolling Accuracy Chart -->
+        <div class="lg:col-span-7 space-y-6">
+          <div class="hud-box p-5 space-y-4">
+            <div class="flex items-center justify-between font-mono text-xs border-b border-border pb-2.5">
+              <span class="text-muted">PRIMARY BENCHMARKS</span>
+              <span class="text-sky-400">CUMULATIVE &amp; PEAK</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 font-mono">
+              <div class="bg-[#080b12] border border-border p-3.5 space-y-2">
+                <div class="text-[11px] text-muted">PROBLEMS SOLVED</div>
+                <div id="kpi-solved" class="text-2xl font-black text-white">0</div>
+                <div class="text-[10px] text-muted">BEST STREAK: <span id="kpi-streak" class="text-sky-400">0</span></div>
+                <svg id="spark-1" viewBox="0 0 120 32" class="w-full h-8 overflow-visible"></svg>
+              </div>
+              <div class="bg-[#080b12] border border-border p-3.5 space-y-2">
+                <div class="text-[11px] text-muted">FE EXAM AVG</div>
+                <div id="kpi-fe" class="text-2xl font-black text-sky-400">0%</div>
+                <div class="text-[10px] text-muted">PEAK SCORE: <span id="kpi-fe-peak" class="text-emerald-400">0%</span></div>
+                <svg id="spark-2" viewBox="0 0 120 32" class="w-full h-8 overflow-visible"></svg>
+              </div>
+              <div class="bg-[#080b12] border border-border p-3.5 space-y-2">
+                <div class="text-[11px] text-muted">FOCUS HOURS</div>
+                <div id="kpi-hours" class="text-2xl font-black text-white">0.0<span class="text-xs text-muted font-normal"> HR</span></div>
+                <div class="text-[10px] text-muted">ACTIVE DAYS: <span id="kpi-days" class="text-amber-400">0</span></div>
+                <svg id="spark-3" viewBox="0 0 120 32" class="w-full h-8 overflow-visible"></svg>
+              </div>
+            </div>
+          </div>
+
+          <div class="hud-box p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2.5 font-mono text-xs">
+              <div>
+                <span class="text-muted">ROLLING ACCURACY TREND</span>
+                <span id="trend-delta" class="ml-2 text-emerald-400 font-bold">+0.0%</span>
+              </div>
+              <div class="flex gap-1">
+                <button onclick="setChartRange('1M')" class="range-btn px-2 py-0.5 bg-sky-400 text-slate-950 font-bold" data-range="1M">1M</button>
+                <button onclick="setChartRange('3M')" class="range-btn px-2 py-0.5 bg-[#080b12] border border-border text-muted" data-range="3M">3M</button>
+                <button onclick="setChartRange('1Y')" class="range-btn px-2 py-0.5 bg-[#080b12] border border-border text-muted" data-range="1Y">1Y</button>
+                <button onclick="setChartRange('ALL')" class="range-btn px-2 py-0.5 bg-[#080b12] border border-border text-muted" data-range="ALL">ALL</button>
+              </div>
+            </div>
+            <div class="w-full h-44">
+              <canvas id="trendCanvas" class="w-full h-full"></canvas>
+            </div>
+            <div class="flex items-center justify-between font-mono text-[10px] text-muted">
+              <span>● SESSION SCORE &nbsp;&nbsp; — MOVING AVERAGE</span>
+              <span>AUTO-UPDATES ON TEST COMPLETION</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Full-Width Study Consistency Heatmap -->
+      <div class="hud-box p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-xs border-b border-border pb-2.5">
+          <div>
+            <span class="text-muted">STUDY CONSISTENCY CALENDAR // </span>
+            <span id="heatmap-summary" class="text-white font-semibold">0 active days in the past year</span>
+          </div>
+          <div class="flex items-center gap-1.5 text-[10px] text-muted">
+            <span>LESS</span>
+            <span class="w-3 h-3 bg-[#121927] border border-border inline-block"></span>
+            <span class="w-3 h-3 bg-sky-900 inline-block"></span>
+            <span class="w-3 h-3 bg-sky-600 inline-block"></span>
+            <span class="w-3 h-3 bg-sky-400 inline-block"></span>
+            <span>MORE</span>
+          </div>
+        </div>
+        <div class="overflow-x-auto pb-2">
+          <div id="heatmap-grid" class="grid grid-flow-col grid-rows-7 gap-1 min-w-[680px]"></div>
+        </div>
+      </div>
+    </section>
+    <!-- =========================================================
+         VIEW 4: RESUME (CASE FILES)
+    ========================================================== -->
+    <section id="view-resume" class="page-view space-y-8">
+      <div class="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-6">
+        <div>
+          <div class="font-mono text-xs tracking-[0.2em] text-sky-400">SUBJECT 001 // CASE FILES</div>
+          <h1 class="text-3xl sm:text-5xl font-black uppercase tracking-tight text-white mt-1">RESUME</h1>
+          <p class="text-sm text-muted mt-1.5">Not a formal resume. Just the things I've done that I'm proud of.</p>
+        </div>
+        <div class="font-mono text-xs bg-surface border border-border px-4 py-2.5">
+          <span class="text-muted">DIRECT CONTACT // </span>
+          <a href="mailto:hxh5427@psu.edu" class="text-sky-400 font-semibold hover:underline">hxh5427@psu.edu</a>
+        </div>
+      </div>
+
+      <!-- FILE 01: Engineering & Research -->
+      <div class="hud-box p-6 space-y-5">
+        <div class="flex items-center justify-between font-mono text-xs border-b border-border pb-3">
+          <span class="text-sky-400 font-bold">FILE 01</span>
+          <span class="px-2 py-0.5 bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">ONGOING</span>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-4 space-y-2">
+            <h2 class="text-2xl font-black uppercase text-white leading-tight">MECHANICAL<br/>ENGINEERING</h2>
+            <div class="font-mono text-xs text-muted space-y-1 pt-2">
+              <div>INSTITUTION // <span class="text-white">PENN STATE BEHREND</span></div>
+              <div>DEGREE // <span class="text-white">B.S. ME + MATH MINOR</span></div>
+              <div>EXPECTED // <span class="text-sky-400">CLASS OF 2028</span></div>
+            </div>
+          </div>
+          <div class="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="bg-[#080b12] border border-border p-4 space-y-1.5">
+              <div class="font-mono text-[11px] text-sky-400">UNDERGRADUATE RESEARCH ASSISTANT // 2024–2025</div>
+              <div class="font-bold text-white text-sm">Penn State Behrend Faculty Research</div>
+              <p class="text-xs text-muted leading-relaxed">
+                Reviewed, synthesized, and evaluated peer-reviewed academic literature, provided technical feedback on manuscript drafts, and collaborated directly with a faculty advisor on research direction.
+              </p>
+            </div>
+            <div class="bg-[#080b12] border border-border p-4 space-y-1.5">
+              <div class="font-mono text-[11px] text-sky-400">SYSTEMS DESIGN &amp; SIMULATION</div>
+              <div class="font-bold text-white text-sm">Motorized LEO Satellite Tracking Antenna</div>
+              <p class="text-xs text-muted leading-relaxed">
+                Formulated cantilever beam and second-order differential equation models in MATLAB alongside CAD hardware design to hold dynamic mast deflection under a 0.5-degree pointing threshold.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- FILE 02: Documentary & Press -->
+      <div class="hud-box p-6 space-y-5">
+        <div class="flex items-center justify-between font-mono text-xs border-b border-border pb-3">
+          <span class="text-sky-400 font-bold">FILE 02</span>
+          <span class="px-2 py-0.5 bg-sky-500/10 text-sky-400 border border-sky-500/30">DOCUMENTARY &amp; PRESS</span>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-4 space-y-2">
+            <h2 class="text-2xl font-black uppercase text-white leading-tight">IMMUTABLE &amp;<br/>NEWSWEEK</h2>
+            <div class="font-mono text-xs text-muted space-y-1 pt-2">
+              <div>FILM // <span class="text-white">PBS / DC-DOX PREMIERE</span></div>
+              <div>RECOGNITION // <span class="text-sky-400">WUDL DEBATER OF THE YEAR</span></div>
+            </div>
+          </div>
+          <div class="lg:col-span-8 space-y-3 font-mono text-xs">
+            <a data-link="immutableSite" href="#" target="_blank" rel="noopener" class="flex items-center justify-between p-4 bg-[#080b12] border border-border hover:border-sky-400 transition">
+              <div>
+                <div class="text-sky-400 text-[11px]">FEATURE DOCUMENTARY // OFFICIAL SITE</div>
+                <div class="text-white font-sans font-bold text-sm mt-0.5">Immutable (2026 PBS Documentary)</div>
+              </div>
+              <span class="text-sky-400">OPEN ↗</span>
+            </a>
+            <a data-link="immutableVideo" href="#" target="_blank" rel="noopener" class="flex items-center justify-between p-4 bg-[#080b12] border border-border hover:border-sky-400 transition">
+              <div>
+                <div class="text-sky-400 text-[11px]">FULL STREAM // YOUTUBE</div>
+                <div class="text-white font-sans font-bold text-sm mt-0.5">Watch Immutable Documentary</div>
+              </div>
+              <span class="text-sky-400">WATCH ↗</span>
+            </a>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <a data-link="newsweekCivic" href="#" target="_blank" rel="noopener" class="p-4 bg-[#080b12] border border-border hover:border-sky-400 transition flex flex-col justify-between gap-2">
+                <span class="text-[10px] text-amber-400">NEWSWEEK FEATURE // CIVIC POLICY</span>
+                <span class="font-sans font-semibold text-white text-xs">D.C. Debater Uses Argument Skills to Enact Change in City Schools ↗</span>
+              </a>
+              <a data-link="newsweekPodcast" href="#" target="_blank" rel="noopener" class="p-4 bg-[#080b12] border border-border hover:border-sky-400 transition flex flex-col justify-between gap-2">
+                <span class="text-[10px] text-amber-400">NEWSWEEK // THE DEBATE PODCAST</span>
+                <span class="font-sans font-semibold text-white text-xs">Haven Howard, Student Debater, Advocates for Reforming Affirmative Action ↗</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+
+      <!-- FILE 03: Google AI Overview -->
+      <div class="hud-box p-6 space-y-4">
+        <div class="flex items-center justify-between font-mono text-xs border-b border-border pb-3">
+          <span class="text-sky-400 font-bold">FILE 03 // GOOGLE AI SEARCH OVERVIEW</span>
+          <span class="text-muted">INDEXED RECORD</span>
+        </div>
+        <blockquote class="bg-[#080b12] border-l-2 border-sky-400 p-4 text-xs sm:text-sm text-slate-300 leading-relaxed">
+          “<strong>Haven Howard</strong> is a Washington, D.C.–born mechanical engineering student at Penn State Behrend and a former nationally recognized varsity policy debater. He gained public recognition during high school at Phelps Architecture, Construction, and Engineering (ACE) High School, where he served as debate captain, won the Washington Urban Debate League’s 2022–2023 High School Debater of the Year award, spoke on <em>Newsweek’s The Debate</em> podcast, and was featured in the 2026 PBS documentary <em>Immutable</em>. Now pursuing a mechanical engineering degree (Class of 2028) with undergraduate research experience and a background that includes a high school Air Force scientific research internship, he is working toward a graduate degree in aerospace engineering and a career as an astronaut.”
+        </blockquote>
+      </div>
+
+      <!-- FILE 04: Teaching & Leadership -->
+      <div class="hud-box p-6 space-y-4">
+        <div class="flex items-center justify-between font-mono text-xs border-b border-border pb-3">
+          <span class="text-sky-400 font-bold">FILE 04 // TEACHING &amp; LEADERSHIP</span>
+          <span class="text-emerald-400">2024 – PRESENT</span>
+        </div>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 class="text-lg font-bold text-white">Lead Research &amp; Debate Instructor — Washington Urban Debate League</h3>
+            <p class="text-xs text-muted mt-1 leading-relaxed">
+              Leading daily technical research, rapid source verification, evidence synthesis, and structured argumentation workshops for cohorts of 20 students across summer programs.
+            </p>
+          </div>
+          <a href="https://www.linkedin.com/in/haven-howard-psu-me/" target="_blank" rel="noopener" class="shrink-0 px-4 py-2 border border-sky-400/50 text-sky-400 font-mono text-xs hover:bg-sky-400/10 transition">
+            FULL LINKEDIN ↗
+          </a>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- =========================================================
+       INTERACTIVE TRAINER MODAL (EXPLORE / LEARN / TEST)
+  ========================================================== -->
+  <div id="trainerModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="hud-box w-full max-w-3xl max-h-[90vh] flex flex-col bg-[#0b101b]">
+      <div class="px-5 py-4 border-b border-border flex items-center justify-between gap-3">
+        <div>
+          <div id="modal-code" class="font-mono text-[11px] text-sky-400">E001 // ENGINEERING</div>
+          <h3 id="modal-title" class="text-lg font-bold text-white">Module Title</h3>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="fe-ref-btn" onclick="toggleFeRef()" class="hidden px-2.5 py-1 border border-amber-400/50 text-amber-400 font-mono text-xs hover:bg-amber-400/10">
+            FE HANDBOOK
+          </button>
+          <button onclick="closeModal()" class="px-3 py-1 border border-border text-muted hover:text-white font-mono text-xs">
+            [ ESC ]
+          </button>
+        </div>
+      </div>
+
+      <!-- Mode Switcher & Live HUD Stats -->
+      <div class="px-5 py-2.5 bg-[#080b12] border-b border-border flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
+        <div class="flex gap-1.5">
+          <button onclick="switchTrainerMode('explore')" id="mode-btn-explore" class="px-3 py-1 bg-sky-400 text-slate-950 font-bold">EXPLORE</button>
+          <button onclick="switchTrainerMode('learn')" id="mode-btn-learn" class="px-3 py-1 border border-border text-muted hover:text-white">LEARN (DRILL)</button>
+          <button onclick="switchTrainerMode('test')" id="mode-btn-test" class="px-3 py-1 border border-border text-muted hover:text-white">TEST (TIMED EXAM)</button>
+        </div>
+        <div id="trainer-hud-stats" class="flex items-center gap-4 text-[11px]">
+          <span class="text-muted">STREAK: <strong id="hud-streak" class="text-emerald-400">0</strong></span>
+          <span class="text-muted">SCORE: <strong id="hud-score" class="text-white">0/0</strong></span>
+          <span id="hud-timer-wrap" class="hidden text-amber-400">TIME: <strong id="hud-timer">05:00</strong></span>
+        </div>
+      </div>
+
+      <!-- Collapsible FE Formula Reference -->
+      <div id="fe-ref-drawer" class="hidden px-5 py-3 bg-amber-950/20 border-b border-amber-500/30 font-mono text-xs text-amber-200 space-y-1">
+        <div class="font-bold text-amber-400">FE REFERENCE EQUATIONS:</div>
+        <div>• Kinematics/Dynamics: v² = v₀² + 2a(s − s₀) | F = ma | T = Iα | Grashof: s + l ≤ p + q</div>
+        <div>• Circuits: V = IR | τ_RC = RC | τ_RL = L/R | P_avg = V_rms · I_rms · cos(θ)</div>
+        <div>• Thermo/Fluids: η_Carnot = 1 − T_L/T_H | Q = m·c_p·ΔT | P₁ + ½ρv₁² + ρgz₁ = P₂ + ½ρv₂² + ρgz₂</div>
+      </div>
+
+      <!-- Dynamic Trainer Workspace -->
+      <div id="modal-body" class="p-5 sm:p-6 overflow-y-auto space-y-5 flex-grow"></div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="border-t border-border py-5 mt-12">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 font-mono text-[11px] text-muted">
+      <div>Haven_01 // Subject 001 (n=1) — Results may vary</div>
+      <div>SYS // SELF-EXPERIMENTATION &amp; TELEMETRY</div>
+    </div>
+  </footer>
+
+  <!-- PASTE JAVASCRIPT PART 1 HERE -->
+<script>
+  // CHUNK 1: ASSETS, LINKS, NAVIGATION & WIREFRAME GLOBE
+  (function initExternalAssets() {
+    const addScript = (u) => { const s = document.createElement('script'); s.src = u; document.head.appendChild(s); };
+    const addCss = (u) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = u; document.head.appendChild(l); };
+
+    addScript('https:' + 'https://tailwindcss.com');
+    addCss('https:' + 'https://googleapis.com');
+
+    const links = {
+      linkedin: 'https:' + 'https://linkedin.com',
+      instagram: 'https:' + 'https://instagram.com',
+      tiktok: 'https:' + 'https://tiktok.com',
+      immutableSite: 'https:' + 'https://immutablefilm.com',
+      immutableVideo: 'https:' + 'https://youtube.com',
+      newsweekCivic: 'https:' + 'https://newsweek.com',
+      newsweekPodcast: 'https:' + 'https://newsweek.com'
+    };
+
+    document.querySelectorAll('[data-link]').forEach(el => {
+      const k = el.getAttribute('data-link');
+      if (links[k]) el.href = links[k];
+    });
+  })();
+
+  function navigate(viewId) {
+    document.querySelectorAll('.page-view').forEach(v => v.classList.remove('active'));
+    const target = document.getElementById('view-' + viewId);
+    if (target) target.classList.add('active');
+
+    document.querySelectorAll('.nav-link').forEach(btn => {
+      btn.classList.remove('text-sky-400', 'font-semibold');
+      btn.classList.add('text-muted');
+      btn.textContent = btn.textContent.replace(/^\[\s*|\s*\]$/g, '');
+    });
+
+    const activeBtn = document.getElementById('nav-' + viewId);
+    if (activeBtn) {
+      activeBtn.classList.add('text-sky-400', 'font-semibold');
+      activeBtn.classList.remove('text-muted');
+      activeBtn.textContent = '[ ' + activeBtn.textContent.trim() + ' ]';
+    }
+
+    if (viewId === 'prj' && typeof renderTelemetry === 'function') renderTelemetry();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  (function initGlobe() {
+    const canvas = document.getElementById('globeCanvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    let angle = 0;
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const cx = canvas.width / 2, cy = canvas.height / 2, r = 108;
+
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.16)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(cx, cy, r + 26, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([4, 6]);
+      ctx.beginPath(); ctx.arc(cx, cy, r + 14, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.65)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+      ctx.lineWidth = 1;
+      [-0.65, -0.33, 0, 0.33, 0.65].forEach(lat => {
+        const y = cy + r * lat;
+        const rx = r * Math.sqrt(1 - lat * lat);
+        ctx.beginPath(); ctx.ellipse(cx, y, rx, rx * 0.22, 0, 0, Math.PI * 2); ctx.stroke();
+      });
+
+      for (let i = 0; i < 6; i++) {
+        const theta = angle + (i * Math.PI) / 6;
+        const rx = Math.abs(Math.cos(theta)) * r;
+        ctx.beginPath(); ctx.ellipse(cx, cy, rx, r, 0, 0, Math.PI * 2); ctx.stroke();
+      }
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(-0.42);
+      ctx.strokeStyle = 'rgba(245, 158, 11, 0.55)';
+      ctx.beginPath(); ctx.ellipse(0, 0, r + 32, 34, 0, 0, Math.PI * 2); ctx.stroke();
+
+      const satX = Math.cos(angle * 1.8) * (r + 32);
+      const satY = Math.sin(angle * 1.8) * 34;
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath(); ctx.arc(satX, satY, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      angle += 0.008;
+      requestAnimationFrame(draw);
+    }
+    draw();
+  })();
+  // PASTE CHUNK 2 BELOW THIS LINE
+  // CHUNK 2: DUAL-MODE TELEMETRY ENGINE (VISITOR LOCALSTORAGE vs. HAVEN'S LOG)
+  const STORAGE_KEY = 'haven01_visitor_telemetry_v1';
+  let telemetryMode = 'visitor';
+  let chartRange = '1M';
+
+  const HAVEN_BASELINE = {
+    sessions: 148,
+    lastSession: 'DEC 29, 2026',
+    solved: 412,
+    bestStreak: 19,
+    feScores: new Array(64, 68, 72, 75, 79, 82),
+    focusHours: 184.5,
+    activeDays: 94,
+    domains: {
+      'Machine Dynamics': 78,
+      'Circuits & E&M': 64,
+      'Thermodynamics': 71,
+      'Math & 3D Vectors': 82,
+      'MATLAB / Python / C++': 86,
+      'Languages & Hobbies': 74
+    },
+    history: new Array(58, 62, 65, 70, 68, 74, 79, 83),
+    heatmap: Array.from({ length: 182 }, (_, i) => (i % 7 === 0 ? 0 : (i * 13) % 4))
+  };
+
+  function getVisitorData() {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) { try { return JSON.parse(raw); } catch (e) {} }
+    return {
+      sessions: 0, lastSession: 'NONE YET', solved: 0, bestStreak: 0,
+      feScores: new Array(), focusHours: 0, activeDays: 0,
+      domains: {
+        'Machine Dynamics': 0, 'Circuits & E&M': 0, 'Thermodynamics': 0,
+        'Math & 3D Vectors': 0, 'MATLAB / Python / C++': 0, 'Languages & Hobbies': 0
+      },
+      history: new Array(), heatmap: new Array(182).fill(0)
+    };
+  }
+
+  function saveVisitorData(data) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    renderTelemetry();
+  }
+
+  function setTelemetryMode(mode) {
+    telemetryMode = mode;
+    const vBtn = document.getElementById('btn-mode-visitor');
+    const hBtn = document.getElementById('btn-mode-haven');
+    vBtn.className = mode === 'visitor' ? 'px-3 py-1.5 bg-sky-400 text-slate-950 font-bold' : 'px-3 py-1.5 text-muted hover:text-white';
+    hBtn.className = mode === 'haven' ? 'px-3 py-1.5 bg-sky-400 text-slate-950 font-bold' : 'px-3 py-1.5 text-muted hover:text-white';
+    renderTelemetry();
+  }
+
+  function resetVisitorStats() {
+    if (telemetryMode !== 'visitor') return;
+    localStorage.removeItem(STORAGE_KEY);
+    renderTelemetry();
+  }
+
+  function setChartRange(r) {
+    chartRange = r;
+    document.querySelectorAll('.range-btn').forEach(b => {
+      b.className = b.dataset.range === r
+        ? 'range-btn px-2 py-0.5 bg-sky-400 text-slate-950 font-bold'
+        : 'range-btn px-2 py-0.5 bg-[#080b12] border border-border text-muted';
+    });
+    renderTelemetry();
+  }
+  function drawSparkline(svgId, points, color) {
+    const svg = document.getElementById(svgId);
+    if (!svg) return;
+    const vals = points && points.length >= 2 ? points : new Array(0, 0);
+    const min = Math.min(...vals);
+    const max = Math.max(...vals, min + 1);
+    const coords = vals.map((v, idx) => {
+      const x = (idx / (vals.length - 1)) * 120;
+      const y = 28 - ((v - min) / (max - min)) * 24;
+      return x.toFixed(1) + ',' + y.toFixed(1);
+    }).join(' ');
+    svg.innerHTML = '';
+    const poly = document.createElementNS('http:' + 'https://w3.org', 'polyline');
+    poly.setAttribute('fill', 'none');
+    poly.setAttribute('stroke', color);
+    poly.setAttribute('stroke-width', '2');
+    poly.setAttribute('points', coords);
+    svg.appendChild(poly);
+  }
+
+  function renderTelemetry() {
+    const d = telemetryMode === 'visitor' ? getVisitorData() : HAVEN_BASELINE;
+    const feAvg = d.feScores.length ? Math.round(d.feScores.reduce((a, b) => a + b, 0) / d.feScores.length) : 0;
+    const fePeak = d.feScores.length ? Math.max(...d.feScores) : 0;
+
+    const hSolved = document.getElementById('home-stat-solved');
+    if (hSolved) {
+      hSolved.textContent = d.solved;
+      document.getElementById('home-stat-fe').textContent = feAvg + '%';
+      document.getElementById('home-stat-streak').textContent = d.bestStreak + 'd';
+      document.getElementById('home-telemetry-mode').textContent =
+        telemetryMode === 'visitor' ? 'MODE: VISITOR (LOCAL)' : "MODE: HAVEN'S LOG (N=1)";
+    }
+
+    document.getElementById('tel-source').textContent = telemetryMode === 'visitor' ? 'BROWSER LOCALSTORAGE' : 'SUBJECT 001 ARCHIVE';
+    document.getElementById('tel-sessions').textContent = d.sessions;
+    document.getElementById('tel-last').textContent = d.lastSession;
+    document.getElementById('kpi-solved').textContent = d.solved;
+    document.getElementById('kpi-streak').textContent = d.bestStreak;
+    document.getElementById('kpi-fe').textContent = feAvg + '%';
+    document.getElementById('kpi-fe-peak').textContent = fePeak + '%';
+    document.getElementById('kpi-hours').textContent = d.focusHours.toFixed(1) + ' HR';
+    document.getElementById('kpi-days').textContent = d.activeDays;
+
+    drawSparkline('spark-1', d.history.slice(-8), '#38bdf8');
+    drawSparkline('spark-2', d.feScores.length ? d.feScores : new Array(0, 0), '#10b981');
+    drawSparkline('spark-3', d.history.map((_, i) => i * 2 + 1).slice(-8), '#f59e0b');
+
+    const barsEl = document.getElementById('domain-bars');
+    barsEl.innerHTML = '';
+    Object.entries(d.domains).forEach(([name, pct]) => {
+      const wrap = document.createElement('div');
+      const row = document.createElement('div');
+      row.className = 'flex justify-between text-[11px] mb-1';
+      const lbl = document.createElement('span'); lbl.className = 'text-slate-300'; lbl.textContent = name;
+      const val = document.createElement('span'); val.className = 'text-sky-400 font-bold'; val.textContent = pct + '%';
+      row.append(lbl, val);
+      const track = document.createElement('div'); track.className = 'w-full h-1.5 bg-[#080b12] border border-border';
+      const fill = document.createElement('div'); fill.className = 'h-full bg-sky-400 transition-all duration-300'; fill.style.width = pct + '%';
+      track.appendChild(fill);
+      wrap.append(row, track);
+      barsEl.appendChild(wrap);
+    });
+
+    const canvas = document.getElementById('trendCanvas');
+    if (canvas) {
+      const ctx = canvas.getContext('2d');
+      const rect = canvas.parentElement.getBoundingClientRect();
+      canvas.width = rect.width || 500;
+      canvas.height = rect.height || 170;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const pts = d.history.length ? d.history : new Array(0);
+      const delta = pts.length >= 2 ? (pts[pts.length - 1] - pts[0]).toFixed(1) : '0.0';
+      document.getElementById('trend-delta').textContent = (delta >= 0 ? '+' : '') + delta + '%';
+
+      ctx.strokeStyle = 'rgba(30, 41, 59, 0.7)';
+      ctx.lineWidth = 1;
+      for (let g = 0; g <= 4; g++) {
+        const y = 16 + (g / 4) * (canvas.height - 32);
+        ctx.beginPath(); ctx.moveTo(28, y); ctx.lineTo(canvas.width - 12, y); ctx.stroke();
+      }
+
+      if (d.history.length > 0) {
+        const stepX = (canvas.width - 48) / Math.max(pts.length - 1, 1);
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        pts.forEach((val, idx) => {
+          const x = 32 + idx * stepX;
+          const y = canvas.height - 18 - (val / 100) * (canvas.height - 36);
+          if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+
+        pts.forEach((val, idx) => {
+          const x = 32 + idx * stepX;
+          const y = canvas.height - 18 - (val / 100) * (canvas.height - 36);
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath(); ctx.arc(x, y, 3, 0, Math.PI * 2); ctx.fill();
+        });
+      } else {
+        ctx.fillStyle = '#7c8ba1';
+        ctx.font = '11px JetBrains Mono, monospace';
+        ctx.fillText('NO SESSIONS LOGGED YET — COMPLETE A DRILL OR TEST IN LAB', 32, canvas.height / 2);
+      }
+    }
+
+    const hmEl = document.getElementById('heatmap-grid');
+    hmEl.innerHTML = '';
+    const colors = new Array('bg-[#121927] border-border', 'bg-sky-900 border-sky-800', 'bg-sky-600 border-sky-500', 'bg-sky-400 border-sky-300');
+    const activeCount = d.heatmap.filter(v => v > 0).length;
+    document.getElementById('heatmap-summary').textContent = activeCount + ' active days logged (' + chartRange + ')';
+    d.heatmap.forEach(lvl => {
+      const cell = document.createElement('span');
+      cell.className = 'w-3 h-3 border ' + colors[Math.min(lvl, 3)] + ' inline-block';
+      hmEl.appendChild(cell);
+    });
+  }
+
+  // PASTE CHUNK 3 BELOW THIS LINE
+  const MODULES = new Array(
+    { id: 'E001', track: 'eng', domain: 'Machine Dynamics', title: 'Machine Dynamics & Mechanisms', desc: 'Grashof four-bar linkages, instantaneous centers, gear train ratios, and dynamic force balance.',
+      explore: new Array('Grashof Condition: s + l <= p + q guarantees at least one link can make a full 360-degree revolution.', 'Instantaneous Center (IC): Common point between two rigid bodies having identical instantaneous linear velocity.', 'Gear Train Ratio: omega_out / omega_in = (-1)^n * (Driver Teeth / Driven Teeth).'),
+      drills: new Array(
+        { q: 'A four-bar linkage has link lengths s = 4 cm, l = 12 cm, p = 8 cm, q = 9 cm. Does it satisfy the Grashof condition?', opts: new Array('Yes (4 + 12 <= 8 + 9)', 'No (4 + 12 > 8 + 9)', 'Only if s is fixed'), ans: 0, exp: 's + l = 16 cm and p + q = 17 cm. Since 16 <= 17, it is a Grashof linkage.' },
+        { q: 'Two external spur gears mesh. Driver has 20 teeth at 600 RPM CW. Driven has 60 teeth. Find driven speed & direction:', opts: new Array('200 RPM CCW', '200 RPM CW', '1800 RPM CCW'), ans: 0, exp: 'External gears reverse direction (CCW), and speed scales by 20/60 = 1/3 -> 200 RPM.' }
+      )
+    },
+    { id: 'E002', track: 'eng', domain: 'Circuits & E&M', title: 'Circuits & Electromagnetism', desc: 'Kirchhoff laws, nodal/mesh equations, RC/RL transients, and magnetic force sign conventions.',
+      explore: new Array('KCL & KVL: Sum of currents entering a node equals zero; sum of voltage drops around any closed loop equals zero.', 'First-Order Transients: tau_RC = R_th * C and tau_RL = L / R_th.', 'Magnetic Force: F = q(v x B); use the right-hand rule from velocity to B-field.'),
+      drills: new Array(
+        { q: 'A 10 uF capacitor charged to 12 V discharges through a 5 kOhm resistor. What is the time constant tau?', opts: new Array('50 ms', '2 ms', '500 ms'), ans: 0, exp: 'tau = R * C = (5000 Ohm) * (10e-6 F) = 0.05 s = 50 ms.' },
+        { q: 'Going clockwise around a loop, you cross a 9 V source from - to + and two resistors dropping 4 V and V_x. Valid KVL equation:', opts: new Array('+9 - 4 - V_x = 0', '-9 - 4 - V_x = 0', '+9 + 4 - V_x = 0'), ans: 0, exp: 'Crossing from - to + is a +9 V rise, while resistors represent voltage drops (-4 V and -V_x).' }
+      )
+    },
+    { id: 'E003', track: 'eng', domain: 'Thermodynamics', title: 'Thermodynamics & Power Cycles', desc: 'Rankine, Brayton, and Carnot cycles, phase regions, and control-volume energy balances.',
+      explore: new Array('Phase Regions: T < T_sat(P) -> subcooled liquid; T > T_sat(P) -> superheated vapor.', 'Carnot Efficiency: eta_max = 1 - T_L / T_H (temperatures strictly in Kelvin or Rankine).'),
+      drills: new Array(
+        { q: 'A heat engine operates between 900 K and 300 K. What is its maximum possible thermal efficiency?', opts: new Array('66.7%', '33.3%', '75.0%'), ans: 0, exp: 'eta_Carnot = 1 - (300 / 900) = 2/3 = 66.7%.' },
+        { q: 'In an ideal Rankine cycle, which component raises the pressure of saturated liquid before the boiler?', opts: new Array('Pump', 'Turbine', 'Condenser'), ans: 0, exp: 'The pump compresses saturated liquid isentropically from condenser pressure to boiler pressure.' }
+      )
+    },
+    { id: 'E004', track: 'eng', domain: 'Math & 3D Vectors', title: 'Linear Algebra & 3D Vector Calculus', desc: 'Eigenvalues, matrix trace/determinant rules, 3D Jacobians, and integral theorems.',
+      explore: new Array('Eigenvalues: trace(A) = sum of eigenvalues; det(A) = product of eigenvalues.', '3D Jacobians: Cylindrical dV = r dr dtheta dz; Spherical dV = rho^2 sin(phi) drho dphi dtheta.'),
+      drills: new Array(
+        { q: 'Matrix A has diagonal entries 4 and 3 (2x2). Without solving the quadratic, what is the sum of its eigenvalues?', opts: new Array('7', '12', '1'), ans: 0, exp: 'The sum of eigenvalues equals the trace of A: 4 + 3 = 7.' },
+        { q: 'Which volume differential element is required when integrating in spherical coordinates?', opts: new Array('rho^2 sin(phi) drho dphi dtheta', 'r dr dtheta dz', 'rho sin(theta) drho dphi dtheta'), ans: 0, exp: 'Spherical coordinates carry the Jacobian factor rho^2 * sin(phi).' }
+      )
+    },
+    { id: 'E005', track: 'eng', domain: 'Circuits & E&M', title: 'Schematics & Symbol Decoder', desc: 'Visual recognition for electrical schematics, P&ID fluid valves, and GD&T callout symbols.',
+      explore: new Array('Electrical: Capacitor (equal parallel plates), Diode (triangle into bar), Ground (three shrinking bars).', 'GD&T: Concentricity (concentric circles), Perpendicularity (inverted T), Flatness (parallelogram).'),
+      drills: new Array(
+        { q: 'SYMBOL: Two parallel plates of equal length with a gap between them in a circuit diagram represents:', opts: new Array('Capacitor', 'DC Battery Cell', 'Open Switch'), ans: 0, exp: 'Equal-length parallel plates represent a capacitor; unequal plates represent a DC cell.' },
+        { q: 'SYMBOL: An inverted T inside a GD&T feature control frame specifies:', opts: new Array('Perpendicularity', 'Parallelism', 'Flatness'), ans: 0, exp: 'The inverted T symbol controls 90-degree perpendicularity relative to a datum.' }
+      )
+    },
+    { id: 'E006', track: 'eng', domain: 'Thermodynamics', title: 'FE Mechanical Exam Simulator', desc: 'Timed mixed-topic FE Mechanical exam block with toggleable FE Reference Handbook equations.',
+      explore: new Array('Exam Strategy: Check unit consistency (kPa vs Pa, Kelvin vs Celsius) and use the FE Handbook drawer.', 'Core Weightings: Math, Statics, Dynamics, Mechanics of Materials, Fluids, and Thermo carry top weight.'),
+      drills: new Array(
+        { q: 'Water flows through a pipe narrowing from D1 = 10 cm to D2 = 5 cm. If v1 = 2 m/s, find v2:', opts: new Array('8 m/s', '4 m/s', '16 m/s'), ans: 0, exp: 'Continuity A1*v1 = A2*v2 -> v2 = v1*(D1/D2)^2 = 2 * (2)^2 = 8 m/s.' },
+        { q: 'A rigid wheel accelerates from rest at alpha = 4 rad/s^2 for 3 s. How many radians does it turn?', opts: new Array('18 rad', '12 rad', '36 rad'), ans: 0, exp: 'theta = omega_0*t + 0.5*alpha*t^2 = 0 + 0.5*(4)*(9) = 18 rad.' }
+      )
+    },
+    { id: 'C001', track: 'code', domain: 'MATLAB / Python / C++', title: 'MATLAB Scientific Computing', desc: 'Matrix vectorization, element-wise operators, ODE solvers, and numerical scripts.',
+      explore: new Array('Element-wise vs Matrix: Use .* , ./ , and .^ for element-by-element array math.', 'ODE45 Syntax: ode45(@odefun, tspan, y0) integrates non-stiff initial-value ODEs.'),
+      drills: new Array(
+        { q: 'Given 2x2 matrix A = (1 2; 3 4), what does A .* A compute?', opts: new Array('Squares each entry individually (1 4; 9 16)', 'Matrix product A*A', 'Dimension error'), ans: 0, exp: 'The dot operator .* performs element-wise multiplication.' },
+        { q: 'Which function integrates a system of first-order non-stiff ODEs in MATLAB?', opts: new Array('ode45', 'fzero', 'integral'), ans: 0, exp: 'ode45 implements an explicit Runge-Kutta (4,5) solver.' }
+      )
+    },
+    { id: 'C002', track: 'code', domain: 'MATLAB / Python / C++', title: 'Python & NumPy Simulation', desc: 'NumPy slicing, broadcasting, SciPy integration, and simulation workflows.',
+      explore: new Array('Zero-Indexed Slicing: Slice 1:4 returns indices 1, 2, and 3 (stop index is exclusive).', 'SciPy Integration: scipy.integrate.solve_ivp solves initial value problems for ODE systems.'),
+      drills: new Array(
+        { q: 'For a 5-element NumPy array x = (10, 20, 30, 40, 50), which elements does slice 1:4 return?', opts: new Array('20, 30, 40', '10, 20, 30, 40', '20, 30, 40, 50'), ans: 0, exp: 'Python slices start at index 1 (20) and stop before index 4 (50).' },
+        { q: 'Which SciPy module provides solve_ivp for differential equations?', opts: new Array('scipy.integrate', 'scipy.linalg', 'scipy.optimize'), ans: 0, exp: 'scipy.integrate houses solve_ivp, quad, and trapz.' }
+      )
+    },
+    { id: 'C003', track: 'code', domain: 'MATLAB / Python / C++', title: 'C++ Systems & Memory', desc: 'Pointers, references, heap allocation, and STL containers.',
+      explore: new Array('Pointers: int* p stores an address (&x); *p dereferences it.', 'STL Containers: std::vector guarantees contiguous memory and O(1) random access.'),
+      drills: new Array(
+        { q: 'Given int x = 10; int* p = &x; *p = 25; What is the value of x?', opts: new Array('25', '10', 'Memory address of x'), ans: 0, exp: 'Dereferencing p (*p = 25) writes 25 directly into x.' },
+        { q: 'Which STL container guarantees contiguous memory layout and O(1) random access?', opts: new Array('std::vector', 'std::list', 'std::map'), ans: 0, exp: 'std::vector stores elements contiguously in memory.' }
+      )
+    },
+    { id: 'L001', track: 'lang', domain: 'Languages & Hobbies', title: 'Spanish Grammar & Conjugation', desc: 'Irregular preterite stems, ser vs estar, and high-frequency verb drills.',
+      explore: new Array('Ser vs Estar: Ser = permanent traits/origin; Estar = location and temporary states.', 'Irregular Preterite: tener -> tuv-, poder -> pud-, hacer -> hic-.'),
+      drills: new Array(
+        { q: 'Translate: Yesterday I had to study (tener -> preterite yo):', opts: new Array('Ayer tuve que estudiar', 'Ayer tenia que estudiar', 'Ayer tengo que estudiar'), ans: 0, exp: 'Tener uses the irregular preterite stem tuv- + -e -> tuve.' },
+        { q: 'Choose the right verb: El laboratorio ___ en el segundo piso. (location)', opts: new Array('esta', 'es', 'son'), ans: 0, exp: 'Physical location always uses estar -> esta.' }
+      )
+    },
+    { id: 'L002', track: 'lang', domain: 'Languages & Hobbies', title: 'French Grammar & Tenses', desc: 'Passe compose with avoir vs etre, partitive articles, and essential verbs.',
+      explore: new Array('Etre Verbs: Movement/state verbs like aller, venir, partir form passe compose with etre.', 'Partitives: du (masc.), de la (fem.), de l + vowel, des (plural).'),
+      drills: new Array(
+        { q: 'Translate: She went to the library (aller -> passe compose):', opts: new Array('Elle est allee a la bibliotheque', 'Elle a alle a la bibliotheque', 'Elle va a la bibliotheque'), ans: 0, exp: 'Aller takes auxiliary etre and agrees with the feminine subject (allee).' },
+        { q: 'Select the correct partitive article: Je bois ___ eau.', opts: new Array("de l'", 'du', 'des'), ans: 0, exp: 'Eau starts with a vowel sound, requiring de l + apostrophe.' }
+      )
+    },
+    { id: 'L003', track: 'lang', domain: 'Languages & Hobbies', title: 'World Writing Systems', desc: 'Letter-by-letter phonetic decoding across Cyrillic, Greek, and Hangul scripts.',
+      explore: new Array('Cyrillic False Friends: В = V, Н = N, Р = R, С = S, У = U.', 'Hangul Vowels: ㅏ = a, ㅓ = eo, ㅗ = o, ㅜ = u.'),
+      drills: new Array(
+        { q: 'CYRILLIC DECODER: What sound does the Russian letter Р make?', opts: new Array('R (rolled)', 'P', 'B'), ans: 0, exp: 'Cyrillic Р derives from Greek Rho and represents the R sound.' },
+        { q: 'GREEK DECODER: Identify the uppercase Greek letter Ω:', opts: new Array('Omega', 'Sigma', 'Delta'), ans: 0, exp: 'Ω is uppercase Omega (also used for Ohms in circuits).' }
+      )
+    },
+    { id: 'H001', track: 'hobby', domain: 'Languages & Hobbies', title: 'Chess Opening Mistake-Stopper', desc: 'Opening lines that halt immediately on your first inaccuracy and show the refutation.',
+      explore: new Array('Opening Principles: Control central squares (e4, d4, e5, d5), develop knights before bishops, castle early.', 'Fried Liver Trap: Avoid 5...Nxd5 after 1.e4 e5 2.Nf3 Nc6 3.Bc4 Nf6 4.Ng5 d5 5.exd5.'),
+      drills: new Array(
+        { q: 'Ruy Lopez: 1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O. Best developing move for Black:', opts: new Array('Be7', 'Nxe4 immediately', 'h6'), ans: 0, exp: '5...Be7 prepares kingside castling and unpins the knight.' },
+        { q: 'Fried Liver Trap: 1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. Ng5 d5 5. exd5. Why is 5...Nxd5 a blunder?', opts: new Array('Allows 6. Nxf7! forking Q and R', 'Loses the c8 bishop', 'Walks into checkmate'), ans: 0, exp: '5...Nxd5 walks into 6. Nxf7 Kxf7 7. Qf3+ with a crushing attack.' }
+      )
+    },
+    { id: 'H002', track: 'hobby', domain: 'Languages & Hobbies', title: 'Music Theory & Sight-Reading', desc: 'Key signatures, interval recognition, and triad construction.',
+      explore: new Array('Circle of Fifths: Sharp order = F C G D A E B; Flat order = B E A D G C F.', 'Triads: Major = 1 - 3 - 5; Minor = 1 - b3 - 5.'),
+      drills: new Array(
+        { q: 'How many sharps are in the key signature of A Major?', opts: new Array('3 (F#, C#, G#)', '2 (F#, C#)', '4 (F#, C#, G#, D#)'), ans: 0, exp: 'A Major has 3 sharps: F#, C#, and G#.' },
+        { q: 'Which notes form a D Minor triad?', opts: new Array('D - F - A', 'D - F# - A', 'D - F - Ab'), ans: 0, exp: 'D Minor lowers the third of D Major (F#) to F natural: D - F - A.' }
+      )
+    }
+  );
+  // PASTE CHUNK 4 BELOW THIS LINE
+  // CHUNK 4: LAB CARD RENDERER, MODAL RUNNER & BOOT
+  function renderLabGrid(filter) {
+    const grid = document.getElementById('lab-grid');
+    if (!grid) return;
+    grid.innerHTML = '';
+
+    const tracks = new Array(
+      { key: 'eng', label: 'TRACK 01 // ENGINEERING CORE & FE PREP' },
+      { key: 'code', label: 'TRACK 02 // SCIENTIFIC COMPUTING & CODE' },
+      { key: 'lang', label: 'TRACK 03 // LANGUAGES & WRITING SYSTEMS' },
+      { key: 'hobby', label: 'TRACK 04 // STRATEGY & MUSIC THEORY' }
+    );
+
+    tracks.forEach(tr => {
+      if (filter && filter !== 'all' && filter !== tr.key) return;
+      const mods = MODULES.filter(m => m.track === tr.key);
+      const sec = document.createElement('div');
+      sec.className = 'space-y-4';
+
+      const hdr = document.createElement('div');
+      hdr.className = 'font-mono text-xs tracking-widest text-sky-400 border-b border-border pb-2';
+      hdr.textContent = tr.label;
+      sec.appendChild(hdr);
+
+      const row = document.createElement('div');
+      row.className = 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4';
+
+      mods.forEach(m => {
+        const card = document.createElement('div');
+        card.className = 'hud-box p-5 flex flex-col justify-between space-y-4';
+
+        const top = document.createElement('div');
+        const meta = document.createElement('div');
+        meta.className = 'flex items-center justify-between font-mono text-[11px] text-muted';
+        const idSpan = document.createElement('span'); idSpan.className = 'text-sky-400 font-bold'; idSpan.textContent = m.id;
+        const tagSpan = document.createElement('span'); tagSpan.textContent = m.track.toUpperCase();
+        meta.append(idSpan, tagSpan);
+
+        const h3 = document.createElement('h3'); h3.className = 'text-base font-bold text-white mt-2'; h3.textContent = m.title;
+        const p = document.createElement('p'); p.className = 'text-xs text-muted mt-1 leading-relaxed'; p.textContent = m.desc;
+        top.append(meta, h3, p);
+
+        const btns = document.createElement('div');
+        btns.className = 'grid grid-cols-3 gap-1.5 pt-2 border-t border-border/60 font-mono text-[11px]';
+
+        const bExp = document.createElement('button');
+        bExp.className = 'py-1.5 border border-border text-muted hover:text-white hover:border-sky-400 transition';
+        bExp.textContent = 'EXPLORE';
+        bExp.onclick = () => openModule(m.id, 'explore');
+
+        const bLrn = document.createElement('button');
+        bLrn.className = 'py-1.5 border border-sky-400/50 text-sky-400 hover:bg-sky-400/10 transition';
+        bLrn.textContent = 'LEARN';
+        bLrn.onclick = () => openModule(m.id, 'learn');
+
+        const bTst = document.createElement('button');
+        bTst.className = 'py-1.5 bg-sky-400 text-slate-950 font-bold hover:bg-sky-300 transition';
+        bTst.textContent = 'TEST';
+        bTst.onclick = () => openModule(m.id, 'test');
+
+        btns.append(bExp, bLrn, bTst);
+        card.append(top, btns);
+        row.appendChild(card);
+      });
+
+      sec.appendChild(row);
+      grid.appendChild(sec);
+    });
+  }
+
+  function filterTrack(track) {
+    document.querySelectorAll('.track-filter').forEach(b => {
+      b.className = b.dataset.track === track
+        ? 'track-filter px-3 py-1.5 bg-sky-400 text-slate-950 font-bold'
+        : 'track-filter px-3 py-1.5 bg-surface border border-border text-muted hover:text-white';
+    });
+    renderLabGrid(track);
+  }
+
+  let activeMod = null, activeMode = 'explore', qIdx = 0, streak = 0, correct = 0, total = 0, timerInt = null, timeLeft = 300;
+  let testAnswers = new Array();
+
+  function openModule(modId, mode) {
+    activeMod = MODULES.find(m => m.id === modId);
+    if (!activeMod) return;
+    document.getElementById('modal-code').textContent = activeMod.id + ' // ' + activeMod.domain.toUpperCase();
+    document.getElementById('modal-title').textContent = activeMod.title;
+    document.getElementById('fe-ref-btn').classList.toggle('hidden', activeMod.id !== 'E006');
+    document.getElementById('fe-ref-drawer').classList.add('hidden');
+    document.getElementById('trainerModal').classList.remove('hidden');
+    switchTrainerMode(mode || 'explore');
+  }
+
+  function closeModal() {
+    clearInterval(timerInt);
+    document.getElementById('trainerModal').classList.add('hidden');
+  }
+
+  function toggleFeRef() {
+    document.getElementById('fe-ref-drawer').classList.toggle('hidden');
+  }
+
+  function switchTrainerMode(mode) {
+    activeMode = mode;
+    qIdx = 0; streak = 0; correct = 0; total = 0;
+    testAnswers = new Array(activeMod.drills.length).fill(null);
+    clearInterval(timerInt);
+
+    new Array('explore', 'learn', 'test').forEach(m => {
+      const btn = document.getElementById('mode-btn-' + m);
+      btn.className = m === mode
+        ? 'px-3 py-1 bg-sky-400 text-slate-950 font-bold'
+        : 'px-3 py-1 border border-border text-muted hover:text-white';
+    });
+
+    const timerWrap = document.getElementById('hud-timer-wrap');
+    if (mode === 'test') {
+      timerWrap.classList.remove('hidden');
+      timeLeft = 300;
+      updateTimerDisplay();
+      timerInt = setInterval(() => {
+        timeLeft--;
+        updateTimerDisplay();
+        if (timeLeft <= 0) { clearInterval(timerInt); finishTestExam(); }
+      }, 1000);
+    } else {
+      timerWrap.classList.add('hidden');
+    }
+
+    updateHudStats();
+    renderTrainerBody();
+  }
+
+  function updateTimerDisplay() {
+    const m = String(Math.floor(timeLeft / 60)).padStart(2, '0');
+    const s = String(timeLeft % 60).padStart(2, '0');
+    document.getElementById('hud-timer').textContent = m + ':' + s;
+  }
+
+  function updateHudStats() {
+    document.getElementById('hud-streak').textContent = streak;
+    document.getElementById('hud-score').textContent = correct + '/' + total;
+  }
+
+  function renderTrainerBody() {
+    const body = document.getElementById('modal-body');
+    body.innerHTML = '';
+
+    if (activeMode === 'explore') {
+      activeMod.explore.forEach((note, i) => {
+        const box = document.createElement('div');
+        box.className = 'p-4 bg-[#080b12] border border-border space-y-1';
+        const tag = document.createElement('div');
+        tag.className = 'font-mono text-[11px] text-sky-400';
+        tag.textContent = 'CONCEPT 0' + (i + 1);
+        const txt = document.createElement('div');
+        txt.className = 'text-sm text-slate-200 leading-relaxed';
+        txt.textContent = note;
+        box.append(tag, txt);
+        body.appendChild(box);
+      });
+      const goBtn = document.createElement('button');
+      goBtn.className = 'px-5 py-2.5 bg-sky-400 text-slate-950 font-mono text-xs font-bold uppercase';
+      goBtn.textContent = 'START INTERACTIVE DRILL →';
+      goBtn.onclick = () => switchTrainerMode('learn');
+      body.appendChild(goBtn);
+      return;
+    }
+
+    if (activeMode === 'learn') {
+      const item = activeMod.drills[qIdx % activeMod.drills.length];
+      const qBox = document.createElement('div');
+      qBox.className = 'p-4 bg-[#080b12] border border-border font-medium text-white text-sm sm:text-base';
+      qBox.textContent = 'DRILL ' + (qIdx + 1) + ': ' + item.q;
+      body.appendChild(qBox);
+
+      const fb = document.createElement('div');
+      fb.className = 'hidden p-4 border text-xs leading-relaxed font-mono';
+
+      const optList = document.createElement('div');
+      optList.className = 'space-y-2';
+      item.opts.forEach((optText, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'w-full text-left p-3.5 bg-[#080b12] border border-border hover:border-sky-400 text-sm text-slate-200 transition';
+        btn.textContent = String.fromCharCode(65 + idx) + '. ' + optText;
+        btn.onclick = () => {
+          total++;
+          fb.classList.remove('hidden');
+          if (idx === item.ans) {
+            correct++; streak++;
+            btn.className = 'w-full text-left p-3.5 bg-emerald-950/50 border border-emerald-400 text-sm text-emerald-200';
+            fb.className = 'p-4 border border-emerald-500/40 bg-emerald-950/20 text-emerald-300 text-xs font-mono';
+            fb.textContent = 'CORRECT // ' + item.exp;
+            logSessionProgress(activeMod.domain, 1, false, 100);
+          } else {
+            streak = 0;
+            btn.className = 'w-full text-left p-3.5 bg-rose-950/50 border border-rose-400 text-sm text-rose-200';
+            fb.className = 'p-4 border border-rose-500/40 bg-rose-950/20 text-rose-300 text-xs font-mono';
+            fb.textContent = 'MISTAKE STOPPED // ' + item.exp;
+          }
+          updateHudStats();
+        };
+        optList.appendChild(btn);
+      });
+      body.append(optList, fb);
+
+      const nextBtn = document.createElement('button');
+      nextBtn.className = 'px-4 py-2 border border-sky-400 text-sky-400 font-mono text-xs hover:bg-sky-400/10';
+      nextBtn.textContent = 'NEXT PROBLEM →';
+      nextBtn.onclick = () => { qIdx++; renderTrainerBody(); };
+      body.appendChild(nextBtn);
+      return;
+    }
+
+    if (activeMode === 'test') {
+      activeMod.drills.forEach((item, i) => {
+        const card = document.createElement('div');
+        card.className = 'p-4 bg-[#080b12] border border-border space-y-3';
+        const qTitle = document.createElement('div');
+        qTitle.className = 'text-sm font-semibold text-white';
+        qTitle.textContent = 'Q' + (i + 1) + '. ' + item.q;
+        card.appendChild(qTitle);
+
+        item.opts.forEach((optText, optIdx) => {
+          const optBtn = document.createElement('button');
+          const picked = testAnswers[i] === optIdx;
+          optBtn.className = picked
+            ? 'w-full text-left px-3 py-2 bg-sky-400/20 border border-sky-400 text-xs text-white font-mono'
+            : 'w-full text-left px-3 py-2 bg-surface border border-border text-xs text-muted hover:text-white font-mono';
+          optBtn.textContent = String.fromCharCode(65 + optIdx) + ') ' + optText;
+          optBtn.onclick = () => { testAnswers[i] = optIdx; renderTrainerBody(); };
+          card.appendChild(optBtn);
+        });
+        body.appendChild(card);
+      });
+
+      const subBtn = document.createElement('button');
+      subBtn.className = 'px-5 py-3 bg-amber-400 text-slate-950 font-mono text-xs font-bold uppercase';
+      subBtn.textContent = 'SUBMIT TIMED EXAM';
+      subBtn.onclick = finishTestExam;
+      body.appendChild(subBtn);
+    }
+  }
+
+  function finishTestExam() {
+    clearInterval(timerInt);
+    let scoreCount = 0;
+    activeMod.drills.forEach((item, i) => { if (testAnswers[i] === item.ans) scoreCount++; });
+    const pct = Math.round((scoreCount / activeMod.drills.length) * 100);
+    correct = scoreCount; total = activeMod.drills.length;
+    updateHudStats();
+    logSessionProgress(activeMod.domain, activeMod.drills.length, activeMod.id === 'E006', pct);
+
+    const body = document.getElementById('modal-body');
+    body.innerHTML = '';
+    const res = document.createElement('div');
+    res.className = 'p-5 bg-[#080b12] border border-sky-400 space-y-2 font-mono';
+    const h = document.createElement('div');
+    h.className = 'text-lg font-bold text-sky-400';
+    h.textContent = 'EXAM COMPLETE // SCORE: ' + scoreCount + '/' + activeMod.drills.length + ' (' + pct + '%)';
+    const sub = document.createElement('div');
+    sub.className = 'text-xs text-muted';
+    sub.textContent = 'Results logged to your local PRJ-001 telemetry dashboard.';
+    res.append(h, sub);
+    body.appendChild(res);
+
+    activeMod.drills.forEach((item, i) => {
+      const rev = document.createElement('div');
+      const ok = testAnswers[i] === item.ans;
+      rev.className = 'p-4 border text-xs font-mono space-y-1 ' + (ok ? 'border-emerald-500/40 bg-emerald-950/10 text-emerald-200' : 'border-rose-500/40 bg-rose-950/10 text-rose-200');
+      rev.textContent = 'Q' + (i + 1) + (ok ? ' [PASS]: ' : ' [MISS]: ') + item.exp;
+      body.appendChild(rev);
+    });
+  }
+
+  function logSessionProgress(domain, count, isFe, pct) {
+    const data = getVisitorData();
+    data.sessions += 1;
+    data.solved += count;
+    data.bestStreak = Math.max(data.bestStreak, streak || 1);
+    data.focusHours = +(data.focusHours + 0.25).toFixed(2);
+    data.activeDays = Math.max(data.activeDays, 1);
+    data.lastSession = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).toUpperCase();
+    if (isFe) data.feScores.push(pct);
+    data.history.push(pct);
+    if (data.domains[domain] !== undefined) {
+      data.domains[domain] = Math.min(100, Math.round((data.domains[domain] + pct) / 2));
+    }
+    data.heatmap[data.heatmap.length - 1] = Math.min(3, data.heatmap[data.heatmap.length - 1] + 1);
+    saveVisitorData(data);
+  }
+
+  renderLabGrid('all');
+  renderTelemetry();
+</script>
+</body>
+</html>
