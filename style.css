@@ -670,3 +670,62 @@ button.btn-outline-cyan:hover {
   }
   .chess-sq { width: 40px; height: 40px; font-size: 24px; }
 }
+/* ==========================================================================
+   TYPOGRAPHY, CONTRAST & CHESS SVG POLISH
+   ========================================================================== */
+@import url('https://googleapis.com');
+
+body {
+  font-size: 16px;
+  line-height: 1.65;
+  color: #f8fafc;
+}
+
+p, .text-secondary {
+  color: #e2e8f0 !important;
+  font-size: 14.5px;
+  line-height: 1.68;
+}
+
+.text-muted {
+  color: #a8b8d0 !important;
+}
+
+.hud-box p, .ws-panel-box p {
+  font-size: 14.5px !important;
+  line-height: 1.68 !important;
+}
+
+.ws-3col {
+  grid-template-columns: 270px 1fr 290px;
+}
+
+.chess-board {
+  grid-template-columns: repeat(8, 54px);
+  grid-template-rows: repeat(8, 54px);
+}
+
+.chess-sq {
+  width: 54px;
+  height: 54px;
+  position: relative;
+}
+
+.chess-sq.legal-dot::after {
+  content: '';
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: rgba(34, 211, 238, 0.78);
+  box-shadow: 0 0 8px rgba(34, 211, 238, 0.9);
+  pointer-events: none;
+}
+
+.chess-sq.legal-capture::after {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  border: 3px solid #fbbf24;
+  pointer-events: none;
+}
