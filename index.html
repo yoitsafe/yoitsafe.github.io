@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ENGINEER_01 // First Principles Lab</title>
   <link rel="stylesheet" href="style.css" />
+    <link rel="preconnect" href="https://googleapis.com" />
+  <link rel="preconnect" href="https://gstatic.com" crossorigin />
+  <link href="https://googleapis.com" rel="stylesheet" />
 </head>
 <body>
 
@@ -397,10 +400,14 @@
 
   <!-- FULL-SCREEN 3-COLUMN INTERACTIVE WORKSPACE -->
   <div id="workspaceOverlay" class="workspace-overlay hidden">
-    <div class="ws-topbar">
-      <div>
-        <div id="ws-code-label" class="mono text-cyan" style="font-size: 11px;">E001 // ENGINEERING</div>
-        <div id="ws-title-label" style="font-size: 17px; font-weight: 800;">Module Title</div>
+      <div class="ws-topbar">
+      <div style="display: flex; align-items: center; gap: 14px;">
+        <button onclick="closeWorkspace()" class="btn-outline-cyan" style="padding: 6px 12px;">← LAB</button>
+        <button onclick="navigate('home')" style="padding: 6px 12px;">[ HOME ]</button>
+        <div>
+          <div id="ws-code-label" class="mono text-cyan" style="font-size: 11px;">E001 // ENGINEERING</div>
+          <div id="ws-title-label" style="font-size: 16px; font-weight: 800;">Module Title</div>
+        </div>
       </div>
 
       <div class="ws-mode-tabs">
@@ -411,10 +418,9 @@
 
       <div style="display: flex; gap: 8px;">
         <button id="ws-fe-btn" onclick="toggleWsFeDrawer()" class="hidden text-amber">FE HANDBOOK</button>
-        <button onclick="closeWorkspace()">[ ESC ]</button>
       </div>
     </div>
-
+    
     <div id="ws-fe-drawer" class="hidden" style="background: rgba(251,191,36,0.08); border-bottom: 1px solid rgba(251,191,36,0.35); padding: 12px 24px; font-family: var(--font-mono); font-size: 12px; color: #fde68a;">
       <strong>FE EQUATIONS:</strong> v² = v₀² + 2a(s − s₀) | T = Iα | τ_RC = RC | η_Carnot = 1 − T_L/T_H | A₁V₁ = A₂V₂ | δ = PL/(AE)
     </div>
