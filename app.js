@@ -952,11 +952,36 @@ function getPseudoMoves(board, sq) {
   return moves;
 }
 
+function isKingInCheck(board, side) {
+  const kingCode = side + 'K';
+  const kingSq = Object.keys(board).find(sq => board[sq] === kingCode);
+  if (!kingSq) return true;
+  const oppSide = side === 'w' ? 'b' : 'w';
+  return Object.keys(board).some(sq => {
+    if (board[sq] && board[sq][0] === oppSide) {
+      return getPseudoMoves(board, sq).includes(kingSq);
+    }
+    return false;
+  });
+}
+
+function getStrictLegalMoves(board, sq) {
+  const p = board[sq];
+  if (!p) return new Array();
+  const side = p[0];
+  return getPseudoMoves(board, sq).filter(to => {
+    const copy = Object.assign({}, board);
+    delete copy[sq];
+    copy[to] = p;
+    return !isKingInCheck(copy, side);
+  });
+}
+
 function getAllSideMoves(board, side) {
   const all = new Array();
   Object.keys(board).forEach(sq => {
     if (board[sq] && board[sq][0] === side) {
-      getPseudoMoves(board, sq).forEach(to => all.push({ from: sq, to }));
+      getStrictLegalMoves(board, sq).forEach(to => all.push({ from: sq, to }));
     }
   });
   return all;
@@ -973,7 +998,7 @@ function pickAiReply(aiSide) {
 
   moves.forEach(mv => {
     const target = chessBoardState[mv.to];
-    let score = (Math.random() * (chessDifficulty === 'master' ? 12 : 45));
+    let score = Math.random() * (chessDifficulty === 'master' ? 12 : 45);
     if (target) score += PIECE_VAL[target[1]] * 10;
     if (new Array('d4','e4','d5','e5').includes(mv.to)) score += 35;
     if (new Array('c3','f3','c6','f6').includes(mv.to)) score += 20;
@@ -987,6 +1012,7 @@ function pickAiReply(aiSide) {
   });
   return bestMoves[Math.floor(Math.random() * bestMoves.length)];
 }
+
 function initChessSession() {
   chessBoardState = {
     a8: 'bR', b8: 'bN', c8: 'bB', d8: 'bQ', e8: 'bK', f8: 'bB', g8: 'bN', h8: 'bR',
@@ -1128,7 +1154,7 @@ function handleChessSquareClick(sqName) {
   const clickedPiece = chessBoardState[sqName];
   if (clickedPiece && clickedPiece.startsWith(chessPlayerSide)) {
     chessSelectedSq = sqName;
-    chessLegalTargets = getPseudoMoves(chessBoardState, sqName);
+    chessLegalTargets = getStrictLegalMoves(chessBoardState, sqName);
     renderWorkspace();
     return;
   }
@@ -1145,18 +1171,33 @@ function handleChessSquareClick(sqName) {
     if (aiReply) {
       executeChessMove(aiReply.from, aiReply.to);
       chessMoveLog.push(aiReply.from + '-' + aiReply.to);
-      chessStatusMsg = 'Your move — Play freely';
-      chessSubMsg = 'Last AI move: ' + aiReply.from + ' → ' + aiReply.to;
+
+      const playerMovesLeft = getAllSideMoves(chessBoardState, chessPlayerSide);
+      if (playerMovesLeft.length === 0) {
+        chessStatusMsg = isKingInCheck(chessBoardState, chessPlayerSide)
+          ? 'CHECKMATE — AI WINS'
+          : 'STALEMATE — DRAW';
+        chessSubMsg = 'Click NEW GAME to play again.';
+      } else if (isKingInCheck(chessBoardState, chessPlayerSide)) {
+        chessStatusMsg = 'CHECK! Defend your King';
+        chessSubMsg = 'Last AI move: ' + aiReply.from + ' → ' + aiReply.to;
+      } else {
+        chessStatusMsg = 'Your move — Play freely';
+        chessSubMsg = 'Last AI move: ' + aiReply.from + ' → ' + aiReply.to;
+      }
     } else {
-      chessStatusMsg = 'Game complete!';
+      chessStatusMsg = isKingInCheck(chessBoardState, aiSide)
+        ? 'CHECKMATE — YOU WIN!'
+        : 'STALEMATE — DRAW';
+      chessSubMsg = 'Click NEW GAME to play again.';
     }
+
     if (typeof logTelemetryRun === 'function') {
       logTelemetryRun('Languages & Hobbies', 1, false, 100, runStreak);
     }
     renderWorkspace();
   }
 }
-
 /* ==========================================================================
    MULTI-HARMONIC ACOUSTIC PIANO & LIVE MUSICAL STAFF (H002)
    ========================================================================== */
