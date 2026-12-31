@@ -23,6 +23,7 @@
 function renderMathInWorkspace() {
   if (!window.katexReady || typeof renderMathInElement !== 'function') return;
   const targets = [
+    document.getElementById('ws-left-col'),
     document.getElementById('ws-center-col'),
     document.getElementById('ws-fe-drawer')
   ];
@@ -38,6 +39,7 @@ function renderMathInWorkspace() {
     }
   });
 }
+
 
 // Upgrade key engineering formulas with crisp LaTeX notation
 window.addEventListener('DOMContentLoaded', () => {
