@@ -266,3 +266,102 @@ function renderTelemetry() {
     hmEl.appendChild(cell);
   });
 }
+
+/* ==========================================================================
+   PRJ-001 // Clean Test-Data Wipe & .JSON Telemetry Backup/Restore
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  const PRESERVE_RE = /fitness|biometric|workout|routine|weight|height/i;
+  const TARGET_RE = /prj|telemetry|stats|session|streak|fe|mastery|score|attempt|engineer/i;
+
+  function getTelemetryKeys() {
+    const keys = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && TARGET_RE.test(k) && !PRESERVE_RE.test(k)) {
+        keys.push(k);
+      }
+    }
+    return keys;
+  }
+
+  function wipeTelemetryOnly() {
+    getTelemetryKeys().forEach(k => localStorage.removeItem(k));
+    window.location.reload();
+  }
+
+  function exportTelemetryJSON() {
+    const payload = { exportedAt: new Date().toISOString(), storage: {} };
+    getTelemetryKeys().forEach(k => {
+      payload.storage[k] = localStorage.getItem(k);
+    });
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'engineer01-telemetry-' + new Date().toISOString().slice(0, 10) + '.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function importTelemetryJSON(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      try {
+        const data = JSON.parse(e.target.result);
+        const store = data && data.storage ? data.storage : data;
+        Object.keys(store).forEach(k => {
+          if (!PRESERVE_RE.test(k)) {
+            localStorage.setItem(k, typeof store[k] === 'string' ? store[k] : JSON.stringify(store[k]));
+          }
+        });
+        window.location.reload();
+      } catch (err) {
+        alert('Invalid telemetry .JSON file.');
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  function mountTelemetryTools() {
+    const txt = document.body.innerText || '';
+    if (!txt.includes('PROJECT KNIGHT') && !txt.includes('TELEMETRY FEED ONLINE')) return;
+    if (document.getElementById('prj001-clean-tools')) return;
+
+    const resetBtn = Array.from(document.querySelectorAll('button')).find(
+      b => b.textContent.trim().toUpperCase() === 'RESET'
+    );
+    const bar = resetBtn ? resetBtn.parentElement : document.querySelector('#prj-001, .telemetry-header, main');
+    if (!bar) return;
+
+    const wrap = document.createElement('span');
+    wrap.id = 'prj001-clean-tools';
+    wrap.style.cssText = 'display:inline-flex;flex-wrap:wrap;gap:6px;margin-left:8px;vertical-align:middle;';
+    wrap.innerHTML =
+      '<button id="prj001-wipe-btn" title="Clear test runs while keeping Fitness logs" style="background:rgba(248,113,113,0.16);border:1px solid #f87171;color:#fca5a5;padding:3px 8px;border-radius:4px;cursor:pointer;font-family:\'JetBrains Mono\',monospace;font-size:10px;font-weight:700;">WIPE TEST DATA (0)</button>' +
+      '<button id="prj001-exp-btn" title="Download PRJ-001 backup JSON" style="background:rgba(56,189,248,0.16);border:1px solid #38bdf8;color:#38bdf8;padding:3px 8px;border-radius:4px;cursor:pointer;font-family:\'JetBrains Mono\',monospace;font-size:10px;font-weight:700;">EXPORT (.JSON)</button>' +
+      '<button id="prj001-imp-btn" title="Restore PRJ-001 backup JSON" style="background:rgba(52,211,153,0.16);border:1px solid #34d399;color:#34d399;padding:3px 8px;border-radius:4px;cursor:pointer;font-family:\'JetBrains Mono\',monospace;font-size:10px;font-weight:700;">IMPORT (.JSON)</button>' +
+      '<input id="prj001-file-in" type="file" accept=".json,application/json" style="display:none;">';
+
+    if (resetBtn) resetBtn.insertAdjacentElement('afterend', wrap);
+    else bar.prepend(wrap);
+
+    wrap.querySelector('#prj001-wipe-btn').onclick = () => {
+      if (confirm('Clear PRJ-001 test sessions and reset local stats to 0? (Fitness logs stay untouched.)')) {
+        wipeTelemetryOnly();
+      }
+    };
+
+    wrap.querySelector('#prj001-exp-btn').onclick = exportTelemetryJSON;
+
+    const fileIn = wrap.querySelector('#prj001-file-in');
+    wrap.querySelector('#prj001-imp-btn').onclick = () => fileIn.click();
+    fileIn.onchange = e => importTelemetryJSON(e.target.files[0]);
+  }
+
+  const obs = new MutationObserver(mountTelemetryTools);
+  obs.observe(document.documentElement, { childList: true, subtree: true });
+})();
