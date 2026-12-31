@@ -991,16 +991,17 @@ window.MODULE_CATALOG = [
   ];
 
   const JAZZ_VOICINGS = {
-    'maj7 (1-3-5-7)':,
-    'm7 (1-b3-5-b7)':,
-    'dom7 (1-3-5-b7)':,
-    'm7b5 (1-b3-b5-b7)':,
-    'dim7 (1-b3-b5-bb7)':,
-    'maj9 (1-3-5-7-9)':,
-    'm9 (1-b3-5-b7-9)':,
-    '7#9 (1-3-5-b7-#9)':,
-    'sus4 (1-4-5-b7)':    [0, 5, 7, 10]
+    'maj7 (1-3-5-7)':     new Array(0, 4, 7, 11),
+    'm7 (1-b3-5-b7)':     new Array(0, 3, 7, 10),
+    'dom7 (1-3-5-b7)':    new Array(0, 4, 7, 10),
+    'm7b5 (1-b3-b5-b7)':  new Array(0, 3, 6, 10),
+    'dim7 (1-b3-b5-bb7)': new Array(0, 3, 6, 9),
+    'maj9 (1-3-5-7-9)':   new Array(0, 4, 7, 11, 14),
+    'm9 (1-b3-5-b7-9)':   new Array(0, 3, 7, 10, 14),
+    '7#9 (1-3-5-b7-#9)':  new Array(0, 4, 7, 10, 15),
+    'sus4 (1-4-5-b7)':    new Array(0, 5, 7, 10)
   };
+
 
   let pCtx = null;
   function pluckMidi(midi, delay) {
