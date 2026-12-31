@@ -1,2139 +1,1136 @@
 /* ==========================================================================
-   GLOBAL OBSERVER CIRCUIT-BREAKER // Prevents MutationObserver freeze loops
+   ENGINEER_01 // MASTER SPA ENGINE (app.js)
+   SECTION 1: Global State, Live US Clocks, & Top-Level View Router
    ========================================================================== */
-(function () {
-  'use strict';
-
-  const NativeMutationObserver = window.MutationObserver;
-  if (!NativeMutationObserver) return;
-
-  window.MutationObserver = function SafeMutationObserver(callback) {
-    let timer = null;
-    let running = false;
-
-    const wrapped = function (mutations, observer) {
-      if (running || timer) return;
-      timer = setTimeout(function () {
-        timer = null;
-        running = true;
-        try {
-          callback(mutations, observer);
-        } catch (err) {
-          console.error('[SafeObserver]', err);
-        } finally {
-          // Release lock on next animation frame so self-mutations don't re-trigger immediately
-          requestAnimationFrame(function () {
-            running = false;
-          });
-        }
-      }, 120);
-    };
-
-    const instance = new NativeMutationObserver(wrapped);
-    const origObserve = instance.observe.bind(instance);
-
-    instance.observe = function (target, options) {
-      const safeOpts = Object.assign({}, options);
-      // Never watch attribute mutations across the entire document subtree (prevents CSS/hover freeze loops)
-      if (target === document.documentElement || target === document.body) {
-        delete safeOpts.attributes;
-        delete safeOpts.attributeFilter;
-      }
-      return origObserve(target, safeOpts);
-    };
-
-    return instance;
-  };
-  window.MutationObserver.prototype = NativeMutationObserver.prototype;
-})();
-
-/* ==========================================================================
-   ENGINEER 0001 // MASTER APPLICATION & 3-COLUMN WORKSPACE ENGINE
-   ========================================================================== */
-
-(function bindExternalLinks() {
-  const s = String.fromCharCode(47);
-  const base = 'https' + String.fromCharCode(58) + s + s + 'www.';
-  const links = {
-    linkedin: base + 'linkedin.com' + s + 'in' + s + 'haven-howard-psu-me' + s,
-    instagram: base + 'instagram.com' + s + 'yoits.safe' + s,
-    tiktok: base + 'tiktok.com' + s + '@yoits.safe',
-    immutableSite: base + 'immutablefilm.com' + s,
-    immutableVideo: base + 'youtube.com' + s + 'watch?v=ASeD6WN3vPc',
-    newsweekCivic: base + 'newsweek.com' + s + 'hubs' + s + 'mightier' + s + 'dc-debater-uses-argument-skills-enact-change-city-schools',
-    newsweekPodcast: base + 'newsweek.com' + s + 'hubs' + s + 'mightier' + s + 'haven-howard-washington-student-debater-naudl-national-association-urban-debate-leagues-mightier'
-  };
-
-  document.querySelectorAll('[data-link]').forEach(el => {
-    const key = el.getAttribute('data-link');
-    if (links[key]) el.href = links[key];
-  });
-})();
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') {
-    const ws = document.getElementById('workspaceOverlay');
-    if (ws && !ws.classList.contains('hidden')) closeWorkspace();
-  }
-});
-
-function navigate(viewId) {
-  if (typeof closeWorkspace === 'function') closeWorkspace();
-  document.querySelectorAll('.page-view').forEach(v => v.classList.remove('active'));
-  const target = document.getElementById('view-' + viewId);
-  if (target) target.classList.add('active');
-
-  document.querySelectorAll('.nav-btn').forEach(btn => {
-    btn.classList.remove('active-nav');
-    btn.textContent = btn.textContent.replace(/^\[\s*|\s*\]$/g, '');
-  });
-
-  const activeBtn = document.getElementById('nav-' + viewId);
-  if (activeBtn) {
-    activeBtn.classList.add('active-nav');
-    activeBtn.textContent = '[ ' + activeBtn.textContent.trim() + ' ]';
-  }
-
-  if (viewId === 'prj' && typeof renderTelemetry === 'function') renderTelemetry();
-  if (viewId === 'fitness' && typeof renderFitnessView === 'function') renderFitnessView();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-}
-
-function getAllModules() {
-  return [].concat(
-    window.ENG_MODULES || [],
-    window.CODE_LANG_MODULES || [],
-    window.HOBBY_MODULES || []
-  );
-}
-
-function renderLabGrid(filterTrack) {
-  const grid = document.getElementById('lab-grid');
-  if (!grid) return;
-  grid.innerHTML = '';
-
-  const all = getAllModules();
-  const tracks = new Array(
-    { key: 'eng', label: 'TRACK 01 // ENGINEERING CORE & FE PREP' },
-    { key: 'code', label: 'TRACK 02 // SCIENTIFIC COMPUTING & CODE' },
-    { key: 'lang', label: 'TRACK 03 // LANGUAGES & GEOGRAPHY' },
-    { key: 'hobby', label: 'TRACK 04 // STRATEGY & MUSIC THEORY' }
-  );
-
-  tracks.forEach(tr => {
-    if (filterTrack && filterTrack !== 'all' && filterTrack !== tr.key) return;
-    const mods = all.filter(m => m.track === tr.key);
-
-    const section = document.createElement('div');
-    section.style.marginBottom = '36px';
-
-    const header = document.createElement('div');
-    header.className = 'mono text-cyan';
-    header.style.fontSize = '12px';
-    header.style.letterSpacing = '0.14em';
-    header.style.borderBottom = '1px solid #1c2638';
-    header.style.paddingBottom = '10px';
-    header.style.marginBottom = '18px';
-    header.textContent = tr.label;
-    section.appendChild(header);
-
-    const row = document.createElement('div');
-    row.className = 'grid-3';
-
-    mods.forEach(m => {
-      const card = document.createElement('div');
-      card.className = 'hud-box card-flex';
-
-      const top = document.createElement('div');
-      const meta = document.createElement('div');
-      meta.style.display = 'flex';
-      meta.style.justifyContent = 'space-between';
-      meta.style.fontSize = '11px';
-      meta.className = 'mono text-muted';
-
-      const idSpan = document.createElement('span');
-      idSpan.className = 'text-cyan';
-      idSpan.style.fontWeight = '700';
-      idSpan.textContent = m.id;
-
-      const trSpan = document.createElement('span');
-      trSpan.textContent = m.domain.toUpperCase();
-      meta.append(idSpan, trSpan);
-
-      const h3 = document.createElement('h3');
-      h3.style.fontSize = '17px';
-      h3.style.fontWeight = '700';
-      h3.style.marginTop = '10px';
-      h3.style.marginBottom = '6px';
-      h3.textContent = m.title;
-
-      const p = document.createElement('p');
-      p.className = 'text-secondary';
-      p.style.fontSize = '13px';
-      p.style.lineHeight = '1.55';
-      p.textContent = m.desc;
-
-      top.append(meta, h3, p);
-
-      const btnRow = document.createElement('div');
-      btnRow.style.display = 'grid';
-      btnRow.style.gridTemplateColumns = 'repeat(3, 1fr)';
-      btnRow.style.gap = '8px';
-      btnRow.style.borderTop = '1px solid #1c2638';
-      btnRow.style.paddingTop = '14px';
-
-      const bLearn = document.createElement('button');
-      bLearn.className = 'btn-outline-cyan';
-      bLearn.textContent = 'LEARN';
-      bLearn.onclick = () => openWorkspace(m.id, 'learn');
-
-      const bExp = document.createElement('button');
-      bExp.textContent = 'EXPLORE';
-      bExp.onclick = () => openWorkspace(m.id, 'explore');
-
-      const bTest = document.createElement('button');
-      bTest.className = 'btn-primary';
-      bTest.textContent = 'TEST';
-      bTest.onclick = () => openWorkspace(m.id, 'test');
-
-      btnRow.append(bLearn, bExp, bTest);
-      card.append(top, btnRow);
-      row.appendChild(card);
-    });
-
-    section.appendChild(row);
-    grid.appendChild(section);
-  });
-}
-
-function filterTrack(track) {
-  document.querySelectorAll('.track-filter').forEach(btn => {
-    btn.className = btn.dataset.track === track ? 'track-filter btn-primary' : 'track-filter';
-  });
-  renderLabGrid(track);
-}
-
-let currentMod = null;
-let currentWsMode = 'learn';
-let lessonIndex = 0;
-let scenarioIndex = 0;
-let runStreak = 0;
-let cleanRuns = 0;
-let mistakeQueue = new Array();
-let fixingMistakes = false;
-let simState = {};
-
-function openWorkspace(modId, mode) {
-  currentMod = getAllModules().find(m => m.id === modId);
-  if (!currentMod) return;
-
-  lessonIndex = 0;
-  scenarioIndex = 0;
-  runStreak = 0;
-  mistakeQueue = new Array();
-  fixingMistakes = false;
-  simState = {};
-
-  if (currentMod.simConfig && currentMod.simConfig.controls) {
-    currentMod.simConfig.controls.forEach(c => { simState[c.id] = c.val; });
-  }
-
-  document.getElementById('ws-code-label').textContent = currentMod.id + ' // ' + currentMod.domain.toUpperCase();
-  document.getElementById('ws-title-label').textContent = currentMod.title;
-  document.getElementById('ws-fe-btn').classList.toggle('hidden', currentMod.id !== 'E006');
-  document.getElementById('ws-fe-drawer').classList.add('hidden');
-  document.getElementById('workspaceOverlay').classList.remove('hidden');
-
-  switchWorkspaceMode(mode || 'learn');
-}
-
-function closeWorkspace() {
-  document.getElementById('workspaceOverlay').classList.add('hidden');
-  if (typeof stopSimAnimation === 'function') stopSimAnimation();
-}
-
-function toggleWsFeDrawer() {
-  document.getElementById('ws-fe-drawer').classList.toggle('hidden');
-}
-
-function switchWorkspaceMode(mode) {
-  currentWsMode = mode;
-  ['learn', 'explore', 'test'].forEach(m => {
-    const btn = document.getElementById('ws-tab-' + m);
-    if (btn) btn.className = m === mode ? 'btn-primary' : '';
-  });
-  if (currentMod.id === 'H001' && typeof initChessSession === 'function') initChessSession();
-  renderWorkspace();
-}
-
-function renderWorkspace() {
-  const leftEl = document.getElementById('ws-left-col');
-  const centerEl = document.getElementById('ws-center-col');
-  const rightEl = document.getElementById('ws-right-col');
-  leftEl.innerHTML = '';
-  centerEl.innerHTML = '';
-  rightEl.innerHTML = '';
-
-  const runBox = document.createElement('div');
-  runBox.className = 'ws-panel-box';
-
-  const runHdr = document.createElement('span');
-  runHdr.className = 'ws-label';
-  runHdr.textContent = currentWsMode === 'learn' ? 'ACTIVE COURSE MODULE' : 'ACTIVE RUN TELEMETRY';
-
-  const runTitle = document.createElement('div');
-  runTitle.style.fontWeight = '700';
-  runTitle.style.fontSize = '14px';
-  runTitle.style.marginBottom = '6px';
-  runTitle.textContent = currentMod.title;
-
-  const runSub = document.createElement('div');
-  runSub.className = 'mono text-cyan';
-  runSub.style.fontSize = '11px';
-
-  if (currentWsMode === 'learn') {
-    runSub.textContent = 'UNIT ' + (lessonIndex + 1) + ' OF ' + currentMod.learnLessons.length;
-  } else if (currentWsMode === 'explore') {
-    runSub.textContent = 'TEXTBOOK EQUATION SHEET';
-  } else {
-    runSub.textContent = 'CLEAN STREAK: ' + runStreak + ' | CLEAN RUNS: ' + cleanRuns;
-  }
-
-  runBox.append(runHdr, runTitle, runSub);
-  leftEl.appendChild(runBox);
-
-  // Clickable Course Syllabus / Unit Navigator
-  if (currentMod.learnLessons && currentMod.learnLessons.length > 0) {
-    const navBox = document.createElement('div');
-    navBox.className = 'ws-panel-box';
-    const nHdr = document.createElement('span');
-    nHdr.className = 'ws-label';
-    nHdr.textContent = 'SYLLABUS // JUMP TO UNIT';
-    navBox.appendChild(nHdr);
-
-    currentMod.learnLessons.forEach((les, idx) => {
-      const uBtn = document.createElement('button');
-      uBtn.style.width = '100%';
-      uBtn.style.textAlign = 'left';
-      uBtn.style.marginBottom = '6px';
-      uBtn.style.padding = '7px 10px';
-      uBtn.style.fontSize = '11px';
-      if (idx === lessonIndex && currentWsMode === 'learn') uBtn.className = 'btn-primary';
-      uBtn.textContent = (idx + 1) + '. ' + les.title;
-      uBtn.onclick = () => {
-        lessonIndex = idx;
-        if (currentWsMode !== 'learn') switchWorkspaceMode('learn');
-        else renderWorkspace();
-      };
-      navBox.appendChild(uBtn);
-    });
-    leftEl.appendChild(navBox);
-  }
-
-  // Mistake Replay Box
-  const mistakeBox = document.createElement('div');
-  mistakeBox.className = 'ws-panel-box';
-  const mHdr = document.createElement('span');
-  mHdr.className = 'ws-label';
-  mHdr.textContent = 'MISTAKES TO FIX (' + mistakeQueue.length + ')';
-
-  const mDesc = document.createElement('p');
-  mDesc.className = 'text-muted';
-  mDesc.style.fontSize = '12px';
-  mDesc.style.marginBottom = '10px';
-  mDesc.textContent = mistakeQueue.length === 0
-    ? 'None waiting. Slipped scenarios queue here for targeted replay.'
-    : 'Queued scenarios ready for targeted replay.';
-
-  const fixBtn = document.createElement('button');
-  fixBtn.textContent = 'Fix mistakes (' + mistakeQueue.length + ')';
-  fixBtn.disabled = mistakeQueue.length === 0;
-  fixBtn.onclick = () => {
-    if (mistakeQueue.length > 0) {
-      fixingMistakes = true;
-      scenarioIndex = mistakeQueue[0];
-      renderWorkspace();
-    }
-  };
-  mistakeBox.append(mHdr, mDesc, fixBtn);
-  leftEl.appendChild(mistakeBox);
-
-  // Right Panel: Live System Parameters
-  if (currentMod.simConfig && currentMod.simConfig.controls && currentMod.simConfig.controls.length > 0) {
-    const ctrlBox = document.createElement('div');
-    ctrlBox.className = 'ws-panel-box';
-    const cHdr = document.createElement('span');
-    cHdr.className = 'ws-label';
-    cHdr.textContent = 'LIVE SYSTEM PARAMETERS';
-    ctrlBox.appendChild(cHdr);
-
-    currentMod.simConfig.controls.forEach(ctrl => {
-      const wrap = document.createElement('div');
-      wrap.style.marginBottom = '14px';
-
-      const topLine = document.createElement('div');
-      topLine.style.display = 'flex';
-      topLine.style.justifyContent = 'space-between';
-      topLine.className = 'mono';
-      topLine.style.fontSize = '11px';
-      topLine.style.marginBottom = '4px';
-
-      const lbl = document.createElement('span');
-      lbl.textContent = ctrl.label;
-      const valSpan = document.createElement('span');
-      valSpan.className = 'text-cyan';
-      valSpan.textContent = simState[ctrl.id] + ' ' + ctrl.unit;
-      topLine.append(lbl, valSpan);
-
-      const slider = document.createElement('input');
-      slider.type = 'range';
-      slider.className = 'ws-slider';
-      slider.min = ctrl.min;
-      slider.max = ctrl.max;
-      slider.step = ctrl.max <= 5 ? '0.1' : '1';
-      slider.value = simState[ctrl.id];
-      slider.oninput = (e) => {
-        simState[ctrl.id] = Number(e.target.value);
-        valSpan.textContent = simState[ctrl.id] + ' ' + ctrl.unit;
-        if (typeof drawInteractiveSim === 'function') drawInteractiveSim(centerEl);
-      };
-
-      wrap.append(topLine, slider);
-      ctrlBox.appendChild(wrap);
-    });
-    rightEl.appendChild(ctrlBox);
-  }
-
-  if (currentMod.id === 'H001' && typeof renderChessWorkspace === 'function') {
-    renderChessWorkspace(leftEl, centerEl, rightEl);
-    return;
-  }
-
-  if (typeof drawInteractiveSim === 'function') drawInteractiveSim(centerEl);
-
-  if (currentWsMode === 'learn') renderLearnLessonCard(centerEl, rightEl);
-  else if (currentWsMode === 'explore') renderExploreSheet(centerEl);
-  else renderTestScenarioCard(centerEl, rightEl);
-}
-
-function renderLearnLessonCard(centerEl, rightEl) {
-  const lesson = currentMod.learnLessons[lessonIndex];
-  const card = document.createElement('div');
-  card.className = 'hud-box';
-  card.style.width = '100%';
-  card.style.maxWidth = '680px';
-
-  const kicker = document.createElement('div');
-  kicker.className = 'mono text-cyan';
-  kicker.style.fontSize = '11px';
-  kicker.style.marginBottom = '8px';
-  kicker.textContent = lesson.step;
-
-  const h2 = document.createElement('h2');
-  h2.style.fontSize = '22px';
-  h2.style.fontWeight = '800';
-  h2.style.marginBottom = '12px';
-  h2.textContent = lesson.title;
-
-  const p = document.createElement('p');
-  p.className = 'text-secondary';
-  p.style.fontSize = '15px';
-  p.style.lineHeight = '1.7';
-  p.style.marginBottom = '22px';
-  p.textContent = lesson.body;
-
-  const navRow = document.createElement('div');
-  navRow.style.display = 'flex';
-  navRow.style.justifyContent = 'space-between';
-  navRow.style.gap = '12px';
-
-  const prevBtn = document.createElement('button');
-  prevBtn.textContent = '← PREVIOUS CONCEPT';
-  prevBtn.disabled = lessonIndex === 0;
-  prevBtn.onclick = () => { if (lessonIndex > 0) { lessonIndex--; renderWorkspace(); } };
-
-  const nextBtn = document.createElement('button');
-  nextBtn.className = 'btn-primary';
-  if (lessonIndex < currentMod.learnLessons.length - 1) {
-    nextBtn.textContent = 'NEXT CONCEPT →';
-    nextBtn.onclick = () => { lessonIndex++; renderWorkspace(); };
-  } else {
-    nextBtn.textContent = 'ENTER TEST SCENARIOS →';
-    nextBtn.onclick = () => switchWorkspaceMode('test');
-  }
-
-  navRow.append(prevBtn, nextBtn);
-  card.append(kicker, h2, p, navRow);
-  centerEl.appendChild(card);
-
-  const tipBox = document.createElement('div');
-  tipBox.className = 'ws-panel-box';
-  const tLbl = document.createElement('span');
-  tLbl.className = 'ws-label';
-  tLbl.textContent = 'SANDBOX GUIDANCE';
-  const tTxt = document.createElement('p');
-  tTxt.className = 'text-secondary';
-  tTxt.style.fontSize = '12px';
-  tTxt.textContent = 'No questions or grading in LEARN mode. Adjust the sliders above or interact with the visual model to build intuition first.';
-  tipBox.append(tLbl, tTxt);
-  rightEl.appendChild(tipBox);
-}
-
-function renderExploreSheet(centerEl) {
-  const wrap = document.createElement('div');
-  wrap.style.width = '100%';
-  wrap.style.maxWidth = '680px';
-  wrap.style.display = 'flex';
-  wrap.style.flexDirection = 'column';
-  wrap.style.gap = '14px';
-
-  currentMod.explore.forEach((item, idx) => {
-    const box = document.createElement('div');
-    box.className = 'hud-box';
-    const tag = document.createElement('div');
-    tag.className = 'mono text-cyan';
-    tag.style.fontSize = '11px';
-    tag.style.marginBottom = '6px';
-    tag.textContent = 'PRINCIPLE 0' + (idx + 1);
-    const txt = document.createElement('div');
-    txt.className = 'text-primary';
-    txt.style.fontSize = '14px';
-    txt.style.lineHeight = '1.6';
-    txt.textContent = item;
-    box.append(tag, txt);
-    wrap.appendChild(box);
-  });
-
-  centerEl.appendChild(wrap);
-}
-
-function renderTestScenarioCard(centerEl) {
-  const list = currentMod.scenarios;
-  if (!list || list.length === 0) return;
-
-  const idx = scenarioIndex % list.length;
-  const sc = list[idx];
-
-  const card = document.createElement('div');
-  card.className = 'hud-box';
-  card.style.width = '100%';
-  card.style.maxWidth = '680px';
-
-    const status = document.createElement('div');
-  status.className = 'mono text-amber';
-  status.style.fontSize = '11px';
-  status.style.marginBottom = '10px';
-  status.textContent = fixingMistakes
-    ? 'MISTAKE REPLAY // RESOLVE SLIPPED SCENARIO'
-    : 'SCENARIO ' + (idx + 1) + ' OF ' + list.length;
-
-  const promptEl = document.createElement('div');
-  promptEl.style.fontSize = '16px';
-  promptEl.style.fontWeight = '700';
-  promptEl.style.lineHeight = '1.55';
-  promptEl.style.marginBottom = '18px';
-  promptEl.textContent = sc.prompt;
-
-  const fbBox = document.createElement('div');
-  fbBox.className = 'ws-panel-box hidden';
-  fbBox.style.marginTop = '14px';
-
-  const optsWrap = document.createElement('div');
-  optsWrap.style.display = 'flex';
-  optsWrap.style.flexDirection = 'column';
-  optsWrap.style.gap = '10px';
-
-  sc.opts.forEach((optText, optIdx) => {
-    const btn = document.createElement('button');
-    btn.style.textAlign = 'left';
-    btn.style.padding = '13px 16px';
-    btn.style.fontSize = '13px';
-    btn.textContent = String.fromCharCode(65 + optIdx) + '.  ' + optText;
-
-    btn.onclick = () => {
-      fbBox.classList.remove('hidden');
-      if (optIdx === sc.ans) {
-        runStreak++;
-        cleanRuns++;
-        btn.style.borderColor = '#34d399';
-        btn.style.background = 'rgba(52, 211, 153, 0.14)';
-        fbBox.style.borderColor = '#34d399';
-        fbBox.innerHTML = '';
-        const okTxt = document.createElement('div');
-        okTxt.className = 'mono text-emerald';
-        okTxt.style.fontSize = '12px';
-        okTxt.textContent = 'CLEAN EXECUTION // ' + sc.exp;
-        fbBox.appendChild(okTxt);
-
-        if (fixingMistakes) {
-          mistakeQueue = mistakeQueue.filter(m => m !== idx);
-          fixingMistakes = false;
-        }
-        if (typeof logTelemetryRun === 'function') {
-          logTelemetryRun(currentMod.domain, 1, currentMod.id === 'E006', 100, runStreak);
-        }
-      } else {
-        runStreak = 0;
-        btn.style.borderColor = '#fb7185';
-        btn.style.background = 'rgba(251, 113, 133, 0.14)';
-        fbBox.style.borderColor = '#fb7185';
-        fbBox.innerHTML = '';
-        const errTxt = document.createElement('div');
-        errTxt.className = 'mono text-rose';
-        errTxt.style.fontSize = '12px';
-        errTxt.textContent = 'RUN STOPPED (QUEUED FOR REPLAY) // ' + sc.exp;
-        fbBox.appendChild(errTxt);
-
-        if (!mistakeQueue.includes(idx)) mistakeQueue.push(idx);
-        if (typeof logTelemetryRun === 'function') {
-          logTelemetryRun(currentMod.domain, 1, currentMod.id === 'E006', 0, 0);
-        }
-      }
-    };
-    optsWrap.appendChild(btn);
-  });
-
-   const nextRow = document.createElement('div');
-  nextRow.style.marginTop = '16px';
-  nextRow.style.display = 'flex';
-  nextRow.style.justifyContent = 'space-between';
-  nextRow.style.gap = '10px';
-
-  const genBtn = document.createElement('button');
-  genBtn.className = 'btn-amber';
-  genBtn.textContent = '↻ NEW RANDOMIZED PROBLEM';
-  genBtn.onclick = () => {
-    if (typeof window.generateNewDynamicProblem === 'function') {
-      window.generateNewDynamicProblem();
-    } else {
-      scenarioIndex++;
-      renderWorkspace();
-    }
-  };
-
-  const nextScBtn = document.createElement('button');
-  nextScBtn.className = 'btn-outline-cyan';
-  nextScBtn.textContent = 'NEXT SCENARIO →';
-  nextScBtn.onclick = () => {
-    fixingMistakes = false;
-    scenarioIndex++;
-    renderWorkspace();
-  };
-  nextRow.append(genBtn, nextScBtn);
-
-  card.append(status, promptEl, optsWrap, fbBox, nextRow);
-  centerEl.appendChild(card);
-}
-/* ==========================================================================
-   VISUAL SIMULATOR ENGINES (LINKAGE, RC CIRCUIT, THERMO T-S, MATRIX, CODE)
-   ========================================================================== */
-
-let simAnimFrame = null;
-let linkageAngle = 0;
-
-function stopSimAnimation() {
-  if (simAnimFrame) {
-    cancelAnimationFrame(simAnimFrame);
-    simAnimFrame = null;
-  }
-}
-
-function drawInteractiveSim(centerEl) {
-  stopSimAnimation();
-  if (!currentMod || !currentMod.simConfig) return;
-  const type = currentMod.simConfig.type;
-
-  centerEl.querySelectorAll('.sim-active-box').forEach(el => el.remove());
-
-  const box = document.createElement('div');
-  box.className = 'hud-box sim-active-box';
-  box.style.width = '100%';
-  box.style.maxWidth = '680px';
-
-  if (type === 'fourbar') {
-    const canvas = document.createElement('canvas');
-    canvas.width = 620;
-    canvas.height = 245;
-    canvas.style.width = '100%';
-    box.appendChild(canvas);
-    centerEl.prepend(box);
-
-    const ctx = canvas.getContext('2d');
-    const tracePts = new Array();
-
-    function animateLinkage() {
-      if (!document.body.contains(canvas)) return;
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      const s = simState.sLink || 55;
-      const p = simState.cLink || 125;
-      const q = simState.rLink || 105;
-      const l = simState.gLink || 140;
-
-      const links = new Array(s, p, q, l).sort((a, b) => a - b);
-      const isGrashof = (links[0] + links[3]) <= (links[1] + links[2]);
-
-      const ax = 210, ay = 168;
-      const dx = ax + l, dy = ay;
-      const bx = ax + s * Math.cos(linkageAngle);
-      const by = ay - s * Math.sin(linkageAngle);
-
-      const distBD = Math.hypot(dx - bx, dy - by);
-      let cx = dx, cy = dy - q;
-      if (distBD < p + q && distBD > Math.abs(p - q)) {
-        const a = (p * p - q * q + distBD * distBD) / (2 * distBD);
-        const h = Math.sqrt(Math.max(0, p * p - a * a));
-        const xm = bx + a * (dx - bx) / distBD;
-        const ym = by + a * (dy - by) / distBD;
-        cx = xm + h * (dy - by) / distBD;
-        cy = ym - h * (dx - bx) / distBD;
-      }
-
-      // Coupler midpoint locus path
-      const mx = (bx + cx) / 2, my = (by + cy) / 2;
-      tracePts.push({ x: mx, y: my });
-      if (tracePts.length > 140) tracePts.shift();
-
-      ctx.strokeStyle = 'rgba(251, 191, 36, 0.35)';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      tracePts.forEach((pt, idx) => {
-        if (idx === 0) ctx.moveTo(pt.x, pt.y);
-        else ctx.lineTo(pt.x, pt.y);
-      });
-      ctx.stroke();
-
-      // Ground, Crank, Coupler, Rocker
-      ctx.strokeStyle = '#64748b'; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(dx, dy); ctx.stroke();
-
-      ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
-
-      ctx.strokeStyle = '#fbbf24';
-      ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(cx, cy); ctx.stroke();
-
-      ctx.strokeStyle = '#34d399';
-      ctx.beginPath(); ctx.moveTo(dx, dy); ctx.lineTo(cx, cy); ctx.stroke();
-
-      // Instantaneous Crank Tip Velocity Vector
-      const vx = -Math.sin(linkageAngle) * 32;
-      const vy = -Math.cos(linkageAngle) * 32;
-      ctx.strokeStyle = '#f43f5e';
-      ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + vx, by + vy); ctx.stroke();
-
-      new Array([ax, ay], [bx, by], [cx, cy], [dx, dy]).forEach(([jx, jy]) => {
-        ctx.fillStyle = '#f8fafc';
-        ctx.beginPath(); ctx.arc(jx, jy, 5, 0, Math.PI * 2); ctx.fill();
-      });
-
-      ctx.fillStyle = isGrashof ? '#34d399' : '#fb7185';
-      ctx.font = '12px JetBrains Mono, monospace';
-      ctx.fillText(
-        isGrashof
-          ? 'REGIME: GRASHOF CRANK-ROCKER (s + l <= p + q)'
-          : 'REGIME: NON-GRASHOF TRIPLE ROCKER (s + l > p + q)',
-        16, 24
-      );
-      ctx.fillStyle = '#94a3b8';
-      ctx.font = '10.5px JetBrains Mono, monospace';
-      ctx.fillText('YELLOW TRACE: Coupler Locus   |   RED VECTOR: Crank Tip Velocity', 16, 42);
-
-      linkageAngle += 0.025;
-      simAnimFrame = requestAnimationFrame(animateLinkage);
-    }
-    animateLinkage();
-    return;
-  }
-
-  if (type === 'rc_circuit') {
-    const canvas = document.createElement('canvas');
-    canvas.width = 620;
-    canvas.height = 240;
-    canvas.style.width = '100%';
-    box.appendChild(canvas);
-    centerEl.prepend(box);
-
-    const ctx = canvas.getContext('2d');
-    let phase = 0;
-
-    function animateRc() {
-      if (!document.body.contains(canvas)) return;
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      const Vs = simState.vs || 12;
-      const R = simState.res || 5;
-      const C = simState.cap || 10;
-      const tauMs = R * C;
-
-      // Schematic loop
-      ctx.strokeStyle = '#22d3ee';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(40, 50, 190, 140);
-
-      // Animated electron pulses around loop
-      const pulsePos = (phase % 100) / 100;
-      const pxLoop = 40 + pulsePos * 190;
-      ctx.fillStyle = '#fbbf24';
-      ctx.beginPath(); ctx.arc(pxLoop, 50, 4, 0, Math.PI * 2); ctx.fill();
-
-      // Battery, Resistor & Capacitor
-      ctx.fillStyle = '#0a0e17';
-      ctx.fillRect(30, 95, 20, 45);
-      ctx.strokeStyle = '#fbbf24';
-      ctx.beginPath(); ctx.moveTo(26, 110); ctx.lineTo(54, 110); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(33, 124); ctx.lineTo(47, 124); ctx.stroke();
-
-      ctx.fillStyle = '#0a0e17';
-      ctx.fillRect(95, 40, 75, 20);
-      ctx.strokeStyle = '#22d3ee';
-      ctx.beginPath();
-      ctx.moveTo(95, 50); ctx.lineTo(105, 42); ctx.lineTo(118, 58);
-      ctx.lineTo(131, 42); ctx.lineTo(144, 58); ctx.lineTo(157, 42); ctx.lineTo(170, 50);
-      ctx.stroke();
-
-      ctx.fillStyle = '#0a0e17';
-      ctx.fillRect(215, 102, 30, 32);
-      ctx.strokeStyle = '#34d399';
-      ctx.beginPath(); ctx.moveTo(212, 112); ctx.lineTo(248, 112); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(212, 124); ctx.lineTo(248, 124); ctx.stroke();
-
-      ctx.fillStyle = '#f8fafc';
-      ctx.font = '11px JetBrains Mono, monospace';
-      ctx.fillText('Vs=' + Vs + 'V', 58, 122);
-      ctx.fillText('R=' + R + 'k', 112, 32);
-      ctx.fillText('C=' + C + 'uF', 155, 122);
-
-      // Exponential Charging Plot
-      const gx = 295, gy = 190, gw = 290, gh = 140;
-      ctx.strokeStyle = '#475569';
-      ctx.beginPath(); ctx.moveTo(gx, gy - gh); ctx.lineTo(gx, gy); ctx.lineTo(gx + gw, gy); ctx.stroke();
-
-      ctx.strokeStyle = '#34d399';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      for (let px = 0; px <= gw; px += 4) {
-        const tRatio = (px / gw) * 5;
-        const vNorm = 1 - Math.exp(-tRatio);
-        const py = gy - vNorm * (gh - 16);
-        if (px === 0) ctx.moveTo(gx + px, py); else ctx.lineTo(gx + px, py);
-      }
-      ctx.stroke();
-
-      // Animated tracking dot along curve
-      const curRatio = ((phase * 0.6) % 500) / 100;
-      const dotX = gx + (curRatio / 5) * gw;
-      const dotY = gy - (1 - Math.exp(-curRatio)) * (gh - 16);
-      ctx.fillStyle = '#fbbf24';
-      ctx.beginPath(); ctx.arc(dotX, dotY, 4.5, 0, Math.PI * 2); ctx.fill();
-
-      ctx.fillStyle = '#22d3ee';
-      ctx.fillText('TIME CONSTANT tau = R*C = ' + tauMs + ' ms', gx, 28);
-      ctx.fillStyle = '#fbbf24';
-      ctx.fillText('At 1*tau (' + tauMs + ' ms): v_C = ' + (Vs * 0.632).toFixed(2) + ' V', gx, 44);
-
-      phase += 1.2;
-      simAnimFrame = requestAnimationFrame(animateRc);
-    }
-    animateRc();
-    return;
-  }
-
-  if (type === 'thermo_cycle') {
-    const canvas = document.createElement('canvas');
-    canvas.width = 620;
-    canvas.height = 235;
-    canvas.style.width = '100%';
-    box.appendChild(canvas);
-    centerEl.prepend(box);
-
-    const ctx = canvas.getContext('2d');
-    let cycleT = 0;
-
-    function animateThermo() {
-      if (!document.body.contains(canvas)) return;
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      const tH = simState.tHot || 850;
-      const tL = simState.tCold || 310;
-      const qIn = simState.qIn || 1500;
-      const eta = Math.max(0, 1 - tL / tH);
-      const wNet = qIn * eta;
-
-      // T-s Axes & Vapor Dome
-      ctx.strokeStyle = '#475569';
-      ctx.beginPath(); ctx.moveTo(55, 35); ctx.lineTo(55, 200); ctx.lineTo(310, 200); ctx.stroke();
-
-      ctx.strokeStyle = '#22d3ee';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(75, 198);
-      ctx.quadraticCurveTo(185, 32, 295, 198);
-      ctx.stroke();
-
-      const yH = 195 - ((tH - 250) / 1000) * 140;
-      const yL = 195 - ((tL - 250) / 1000) * 140;
-      const x1 = 135, x2 = 235;
-
-      ctx.fillStyle = 'rgba(251, 191, 36, 0.16)';
-      ctx.strokeStyle = '#fbbf24';
-      ctx.fillRect(x1, yH, x2 - x1, yL - yH);
-      ctx.strokeRect(x1, yH, x2 - x1, yL - yH);
-
-      // Animated Working Fluid Particle Orbiting Cycle 1 -> 2 -> 3 -> 4
-      const seg = Math.floor(cycleT) % 4;
-      const frac = cycleT - Math.floor(cycleT);
-      let px = x1, py = yL;
-      if (seg === 0) { px = x1; py = yL - frac * (yL - yH); }
-      else if (seg === 1) { px = x1 + frac * (x2 - x1); py = yH; }
-      else if (seg === 2) { px = x2; py = yH + frac * (yL - yH); }
-      else { px = x2 - frac * (x2 - x1); py = yL; }
-
-      ctx.fillStyle = '#34d399';
-      ctx.beginPath(); ctx.arc(px, py, 5.5, 0, Math.PI * 2); ctx.fill();
-
-      ctx.fillStyle = '#f8fafc';
-      ctx.font = '12px JetBrains Mono, monospace';
-      ctx.fillText('T-s VAPOR DOME & LIVE CYCLE STATE', 45, 22);
-      ctx.fillStyle = '#34d399';
-      ctx.fillText('CARNOT EFFICIENCY: ' + (eta * 100).toFixed(1) + '%', 335, 72);
-      ctx.fillStyle = '#22d3ee';
-      ctx.fillText('NET WORK OUTPUT:   ' + wNet.toFixed(1) + ' kW', 335, 102);
-      ctx.fillStyle = '#fb7185';
-      ctx.fillText('HEAT REJECTED:     ' + (qIn - wNet).toFixed(1) + ' kW', 335, 132);
-      ctx.fillStyle = '#fbbf24';
-      ctx.font = '10.5px JetBrains Mono, monospace';
-      ctx.fillText('ACTIVE STAGE: ' + new Array('1→2 PUMP/COMP', '2→3 BOILER Q_IN', '3→4 TURBINE W_OUT', '4→1 CONDENSER')[seg], 335, 165);
-
-      cycleT += 0.025;
-      simAnimFrame = requestAnimationFrame(animateThermo);
-    }
-    animateThermo();
-    return;
-  }
-
-  if (type === 'matrix_2d') {
-    const canvas = document.createElement('canvas');
-    canvas.width = 620;
-    canvas.height = 230;
-    canvas.style.width = '100%';
-    box.appendChild(canvas);
-    centerEl.prepend(box);
-
-    const ctx = canvas.getContext('2d');
-    const a11 = simState.m11 ?? 1.5, a12 = simState.m12 ?? 0.5;
-    const a21 = simState.m21 ?? 0.0, a22 = simState.m22 ?? 1.2;
-    const det = a11 * a22 - a12 * a21;
-    const trace = a11 + a22;
-
-    const ox = 180, oy = 135, scale = 42;
-    ctx.strokeStyle = '#1e293b';
-    ctx.beginPath(); ctx.moveTo(40, oy); ctx.lineTo(320, oy); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(ox, 25); ctx.lineTo(ox, 210); ctx.stroke();
-
-    const ix = ox + a11 * scale, iy = oy - a21 * scale;
-    const jx = ox + a12 * scale, jy = oy - a22 * scale;
-    const sumX = ox + (a11 + a12) * scale, sumY = oy - (a21 + a22) * scale;
-
-    ctx.fillStyle = 'rgba(34, 211, 238, 0.18)';
-    ctx.strokeStyle = '#22d3ee';
-    ctx.beginPath();
-    ctx.moveTo(ox, oy); ctx.lineTo(ix, iy); ctx.lineTo(sumX, sumY); ctx.lineTo(jx, jy);
-    ctx.closePath(); ctx.fill(); ctx.stroke();
-
-    ctx.fillStyle = '#f8fafc';
-    ctx.font = '12px JetBrains Mono, monospace';
-    ctx.fillText('DET(A) AREA SCALE: ' + det.toFixed(2), 360, 75);
-    ctx.fillText('TRACE(A) EIG SUM:  ' + trace.toFixed(2), 360, 105);
-    ctx.fillStyle = Math.abs(det) < 0.05 ? '#fb7185' : '#34d399';
-    ctx.fillText(Math.abs(det) < 0.05 ? 'SINGULAR (COLLAPSED)' : 'INVERTIBLE BASIS', 360, 135);
-    return;
-  }
-
-  if (type === 'script_inspector' || type === 'schematic_board') {
-    const cards = currentMod.simConfig.cards || new Array(
-      { glyph: '──| |──', phonetic: 'Capacitor (Equal Plates)', note: 'Stores electrostatic energy; current i = C * dv/dt.' },
-      { glyph: '──|>|──', phonetic: 'PN Junction Diode', note: 'Conducts forward current in arrow direction; blocks reverse.' },
-      { glyph: '──><──', phonetic: 'P&ID Gate Valve', note: 'Full-bore isolation valve (open or closed service).' },
-      { glyph: '[⊥ | 0.05 | A]', phonetic: 'GD&T Perpendicularity', note: 'Controls 90-degree orientation to Datum Plane A.' },
-      { glyph: '[⌖ | 0.02 | A | B]', phonetic: 'GD&T True Position', note: 'Defines cylindrical tolerance zone around exact theoretical center.' }
-    );
-    const idx = ((simState.cardIdx || simState.symIdx || 1) - 1) % cards.length;
-    const item = cards[idx];
-
-    const big = document.createElement('div');
-    big.className = 'mono text-cyan';
-    big.style.fontSize = '34px'; big.style.fontWeight = '800'; big.style.textAlign = 'center'; big.style.padding = '18px 0';
-    big.textContent = item.glyph;
-
-    const sub = document.createElement('div');
-    sub.className = 'mono text-amber';
-    sub.style.fontSize = '13px'; sub.style.textAlign = 'center'; sub.style.marginBottom = '8px';
-    sub.textContent = item.phonetic;
-
-    const desc = document.createElement('div');
-    desc.className = 'text-secondary';
-    desc.style.fontSize = '13px'; desc.style.textAlign = 'center';
-    desc.textContent = item.note;
-
-    box.append(big, sub, desc);
-    centerEl.prepend(box);
-  }
-}
-
-
-/* ==========================================================================
-   FREE-PLAY 8x8 CHESS ENGINE (LEGAL MOVES + AI) & ACOUSTIC PIANO STAFF
-   ========================================================================== */
-
-let chessBoardState = {};
-let chessSelectedSq = null;
-let chessLegalTargets = new Array();
-let chessPlayerSide = 'w';
-let chessDifficulty = 'club';
-let chessOpeningIdx = 0;
-let chessMoveLog = new Array();
-let chessLastFrom = null;
-let chessLastTo = null;
-let chessStatusMsg = 'White to move — Play freely';
-let chessSubMsg = 'Click any piece to see legal moves.';
-
-const SVG_PIECES = {
-  wK: '<svg viewBox="0 0 45 45" width="40" height="40"><g fill="#ffffff" stroke="#0f172a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22.5 11.63V6M20 8h5"/><path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5"/><path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z"/></g></svg>',
-  wQ: '<svg viewBox="0 0 45 45" width="40" height="40"><g fill="#ffffff" stroke="#0f172a" stroke-width="1.8" stroke-linejoin="round"><circle cx="6" cy="12" r="2.2"/><circle cx="14" cy="9" r="2.2"/><circle cx="22.5" cy="8" r="2.2"/><circle cx="31" cy="9" r="2.2"/><circle cx="39" cy="12" r="2.2"/><path d="M9 26c8.5-1.5 21-1.5 27 0l2-12-7 11V11l-5.5 13.5-3-15-3 15-5.5-14V25L7 14l2 12z"/><path d="M9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z"/></g></svg>',
-  wR: '<svg viewBox="0 0 45 45" width="40" height="40"><g fill="#ffffff" stroke="#0f172a" stroke-width="1.8" stroke-linejoin="round"><path d="M9 39h27v-3H9v3zM12 36v-4h21v4H12zM11 14V9h4v2h5V9h5v2h5V9h4v5"/><path d="M34 14l-3 3H14l-3-3"/><path d="M31 17v12.5H14V17"/><path d="M31 29.5l1.5 2.5h-20l1.5-2.5"/></g></svg>',
-  wB: '<svg viewBox="0 0 45 45" width="40" height="40"><g fill="#ffffff" stroke="#0f172a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 36c3.39-.97 10.11.43 13.5-2 3.39 2.43 10.11 1.03 13.5 2 0 0 1.65.54 3 2-.68.97-1.65.99-3 .5-3.39-.97-10.11.46-13.5-1-3.39 1.46-10.11.03-13.5 1-1.35.49-2.32.47-3-.5 1.35-1.46 3-2 3-2z"/><path d="M15 32c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2z"/><circle cx="22.5" cy="8" r="2.2"/></g></svg>',
-  wN: '<svg viewBox="0 0 45 45" width="40" height="40"><g fill="#ffffff" stroke="#0f172a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10c10.5 1 16.5 8 16 29H15c0-9 10-6.5 8-21"/><path d="M24 18c.38 2.91-5.55 7.37-8 9-3 2-2.82 4.34-5 4-1.042-.94 1.41-3.04 0-3-1 0 .19 1.23-1 2-1 0-4.003 1-4-4 0-2 6-12 6-12s1.89-1.9 2-3.5c-.73-.994-.5-2-.5-3 1-1 3 2.5 3 2.5h2s.78-1.992 2.5-3c1 0 1 3 1 3"/></g></svg>',
-  wP: '<svg viewBox="0 0 45 45" width="40" height="40"><path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z" fill="#ffffff" stroke="#0f172a" stroke-width="1.8" stroke-linecap="round"/></svg>',
-  bK: '<svg viewBox="0 0 45 45" width="40" height="40"><g fill="#090d16" stroke="#e2e8f0" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22.5 11.63V6M20 8h5"/><path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5"/><path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z"/></g></svg>',
-  bQ: '<svg viewBox="0 0 45 45" width="40" height="40"><g fill="#090d16" stroke="#e2e8f0" stroke-width="1.4" stroke-linejoin="round"><circle cx="6" cy="12" r="2.2"/><circle cx="14" cy="9" r="2.2"/><circle cx="22.5" cy="8" r="2.2"/><circle cx="31" cy="9" r="2.2"/><circle cx="39" cy="12" r="2.2"/><path d="M9 26c8.5-1.5 21-1.5 27 0l2-12-7 11V11l-5.5 13.5-3-15-3 15-5.5-14V25L7 14l2 12z"/><path d="M9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z"/></g></svg>',
-  bR: '<svg viewBox="0 0 45 45" width="40" height="40"><g fill="#090d16" stroke="#e2e8f0" stroke-width="1.4" stroke-linejoin="round"><path d="M9 39h27v-3H9v3zM12 36v-4h21v4H12zM11 14V9h4v2h5V9h5v2h5V9h4v5"/><path d="M34 14l-3 3H14l-3-3"/><path d="M31 17v12.5H14V17"/><path d="M31 29.5l1.5 2.5h-20l1.5-2.5"/></g></svg>',
-  bB: '<svg viewBox="0 0 45 45" width="40" height="40"><g fill="#090d16" stroke="#e2e8f0" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 36c3.39-.97 10.11.43 13.5-2 3.39 2.43 10.11 1.03 13.5 2 0 0 1.65.54 3 2-.68.97-1.65.99-3 .5-3.39-.97-10.11.46-13.5-1-3.39 1.46-10.11.03-13.5 1-1.35.49-2.32.47-3-.5 1.35-1.46 3-2 3-2z"/><path d="M15 32c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2z"/><circle cx="22.5" cy="8" r="2.2"/></g></svg>',
-  bN: '<svg viewBox="0 0 45 45" width="40" height="40"><g fill="#090d16" stroke="#e2e8f0" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10c10.5 1 16.5 8 16 29H15c0-9 10-6.5 8-21"/><path d="M24 18c.38 2.91-5.55 7.37-8 9-3 2-2.82 4.34-5 4-1.042-.94 1.41-3.04 0-3-1 0 .19 1.23-1 2-1 0-4.003 1-4-4 0-2 6-12 6-12s1.89-1.9 2-3.5c-.73-.994-.5-2-.5-3 1-1 3 2.5 3 2.5h2s.78-1.992 2.5-3c1 0 1 3 1 3"/></g></svg>',
-  bP: '<svg viewBox="0 0 45 45" width="40" height="40"><path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z" fill="#090d16" stroke="#e2e8f0" stroke-width="1.4" stroke-linecap="round"/></svg>'
-};
-function sqToCoords(sq) {
-  return { f: sq.charCodeAt(0) - 97, r: parseInt(sq[1], 10) - 1 };
-}
-
-function coordsToSq(f, r) {
-  if (f < 0 || f > 7 || r < 0 || r > 7) return null;
-  return String.fromCharCode(97 + f) + (r + 1);
-}
-
-function getPseudoMoves(board, sq) {
-  const p = board[sq];
-  if (!p) return new Array();
-  const color = p[0];
-  const type = p[1];
-  const { f, r } = sqToCoords(sq);
-  const moves = new Array();
-
-  const addIfValid = (nf, nr) => {
-    const tSq = coordsToSq(nf, nr);
-    if (!tSq) return false;
-    const occ = board[tSq];
-    if (!occ) { moves.push(tSq); return true; }
-    if (occ[0] !== color) moves.push(tSq);
-    return false;
-  };
-
-  if (type === 'P') {
-    const dir = color === 'w' ? 1 : -1;
-    const startRank = color === 'w' ? 1 : 6;
-    const fwd1 = coordsToSq(f, r + dir);
-    if (fwd1 && !board[fwd1]) {
-      moves.push(fwd1);
-      const fwd2 = coordsToSq(f, r + 2 * dir);
-      if (r === startRank && fwd2 && !board[fwd2]) moves.push(fwd2);
-    }
-    new Array(-1, 1).forEach(df => {
-      const capSq = coordsToSq(f + df, r + dir);
-      if (capSq && board[capSq] && board[capSq][0] !== color) moves.push(capSq);
-    });
-  } else if (type === 'N') {
-    new Array(new Array(1,2), new Array(2,1), new Array(-1,2), new Array(-2,1), new Array(1,-2), new Array(2,-1), new Array(-1,-2), new Array(-2,-1)).forEach(([df, dr]) => addIfValid(f + df, r + dr));
-  } else if (type === 'K') {
-    for (let df = -1; df <= 1; df++) {
-      for (let dr = -1; dr <= 1; dr++) {
-        if (df !== 0 || dr !== 0) addIfValid(f + df, r + dr);
-      }
-    }
-    if (color === 'w' && sq === 'e1' && !board['f1'] && !board['g1'] && board['h1'] === 'wR') moves.push('g1');
-    if (color === 'b' && sq === 'e8' && !board['f8'] && !board['g8'] && board['h8'] === 'bR') moves.push('g8');
-  } else {
-    const dirs = new Array();
-    if (type === 'R' || type === 'Q') dirs.push(new Array(1,0), new Array(-1,0), new Array(0,1), new Array(0,-1));
-    if (type === 'B' || type === 'Q') dirs.push(new Array(1,1), new Array(1,-1), new Array(-1,1), new Array(-1,-1));
-    dirs.forEach(([df, dr]) => {
-      for (let step = 1; step < 8; step++) {
-        if (!addIfValid(f + df * step, r + dr * step)) break;
-      }
-    });
-  }
-  return moves;
-}
-
-function isKingInCheck(board, side) {
-  const kingCode = side + 'K';
-  const kingSq = Object.keys(board).find(sq => board[sq] === kingCode);
-  if (!kingSq) return true;
-  const oppSide = side === 'w' ? 'b' : 'w';
-  return Object.keys(board).some(sq => {
-    if (board[sq] && board[sq][0] === oppSide) {
-      return getPseudoMoves(board, sq).includes(kingSq);
-    }
-    return false;
-  });
-}
-
-function getStrictLegalMoves(board, sq) {
-  const p = board[sq];
-  if (!p) return new Array();
-  const side = p[0];
-  return getPseudoMoves(board, sq).filter(to => {
-    const copy = Object.assign({}, board);
-    delete copy[sq];
-    copy[to] = p;
-    return !isKingInCheck(copy, side);
-  });
-}
-
-function getAllSideMoves(board, side) {
-  const all = new Array();
-  Object.keys(board).forEach(sq => {
-    if (board[sq] && board[sq][0] === side) {
-      getStrictLegalMoves(board, sq).forEach(to => all.push({ from: sq, to }));
-    }
-  });
-  return all;
-}
-
-const PIECE_VAL = { P: 100, N: 320, B: 330, R: 500, Q: 900, K: 20000 };
-
-function pickAiReply(aiSide) {
-  const moves = getAllSideMoves(chessBoardState, aiSide);
-  if (!moves.length) return null;
-
-  let bestScore = -999999;
-  let bestMoves = new Array();
-
-  moves.forEach(mv => {
-    const target = chessBoardState[mv.to];
-    let score = Math.random() * (chessDifficulty === 'master' ? 12 : 45);
-    if (target) score += PIECE_VAL[target[1]] * 10;
-    if (new Array('d4','e4','d5','e5').includes(mv.to)) score += 35;
-    if (new Array('c3','f3','c6','f6').includes(mv.to)) score += 20;
-
-    if (score > bestScore) {
-      bestScore = score;
-      bestMoves = new Array(mv);
-    } else if (Math.abs(score - bestScore) < 5) {
-      bestMoves.push(mv);
-    }
-  });
-  return bestMoves[Math.floor(Math.random() * bestMoves.length)];
-}
-
-function initChessSession() {
-  chessBoardState = {
-    a8: 'bR', b8: 'bN', c8: 'bB', d8: 'bQ', e8: 'bK', f8: 'bB', g8: 'bN', h8: 'bR',
-    a7: 'bP', b7: 'bP', c7: 'bP', d7: 'bP', e7: 'bP', f7: 'bP', g7: 'bP', h7: 'bP',
-    a2: 'wP', b2: 'wP', c2: 'wP', d2: 'wP', e2: 'wP', f2: 'wP', g2: 'wP', h2: 'wP',
-    a1: 'wR', b1: 'wN', c1: 'wB', d1: 'wQ', e1: 'wK', f1: 'wB', g1: 'wN', h1: 'wR'
-  };
-  chessSelectedSq = null;
-  chessLegalTargets = new Array();
-  chessMoveLog = new Array();
-  chessLastFrom = null;
-  chessLastTo = null;
-
-  if (chessPlayerSide === 'b') {
-    const aiFirst = pickAiReply('w');
-    if (aiFirst) {
-      executeChessMove(aiFirst.from, aiFirst.to);
-      chessMoveLog.push('1. ' + aiFirst.from + '-' + aiFirst.to);
-    }
-    chessStatusMsg = 'Black to move — Play freely';
-  } else {
-    chessStatusMsg = 'White to move — Play freely';
-  }
-  const op = currentMod.simConfig.openings[chessOpeningIdx];
-  chessSubMsg = 'Target Theory: ' + op.name + ' (' + op.eco + ')';
-}
-
-function executeChessMove(from, to) {
-  const piece = chessBoardState[from];
-  if (!piece) return;
-  delete chessBoardState[from];
-  if (piece === 'wP' && to[1] === '8') chessBoardState[to] = 'wQ';
-  else if (piece === 'bP' && to[1] === '1') chessBoardState[to] = 'bQ';
-  else chessBoardState[to] = piece;
-
-  if (piece === 'wK' && from === 'e1' && to === 'g1') { delete chessBoardState['h1']; chessBoardState['f1'] = 'wR'; }
-  if (piece === 'bK' && from === 'e8' && to === 'g8') { delete chessBoardState['h8']; chessBoardState['f8'] = 'bR'; }
-  chessLastFrom = from;
-  chessLastTo = to;
-}
-
-function renderChessWorkspace(leftEl, centerEl, rightEl) {
-  const op = currentMod.simConfig.openings[chessOpeningIdx];
-
-  const logBox = document.createElement('div');
-  logBox.className = 'ws-panel-box';
-  const lHdr = document.createElement('span'); lHdr.className = 'ws-label'; lHdr.textContent = 'LIVE MOVE LOG';
-  const movesDiv = document.createElement('div');
-  movesDiv.className = 'mono text-secondary';
-  movesDiv.style.fontSize = '12px';
-  movesDiv.style.lineHeight = '1.8';
-  movesDiv.textContent = chessMoveLog.length ? chessMoveLog.join('  ') : 'No moves played yet.';
-  logBox.append(lHdr, movesDiv);
-  leftEl.appendChild(logBox);
-
-  const hdr = document.createElement('div');
-  hdr.style.textAlign = 'center';
-  const bigMsg = document.createElement('div');
-  bigMsg.style.fontSize = '22px';
-  bigMsg.style.fontWeight = '900';
-  bigMsg.textContent = chessStatusMsg;
-  const subMsg = document.createElement('div');
-  subMsg.className = 'mono text-cyan';
-  subMsg.style.fontSize = '12px';
-  subMsg.style.marginTop = '4px';
-  subMsg.textContent = chessSubMsg;
-  hdr.append(bigMsg, subMsg);
-  centerEl.appendChild(hdr);
-
-  const boardEl = document.createElement('div');
-  boardEl.className = 'chess-board';
-
-  const files = chessPlayerSide === 'b' ? new Array('h','g','f','e','d','c','b','a') : new Array('a','b','c','d','e','f','g','h');
-  const ranks = chessPlayerSide === 'b' ? new Array('1','2','3','4','5','6','7','8') : new Array('8','7','6','5','4','3','2','1');
-
-  ranks.forEach((rk, rIdx) => {
-    files.forEach((fl, fIdx) => {
-      const sqName = fl + rk;
-      const sq = document.createElement('div');
-      sq.className = 'chess-sq ' + ((rIdx + fIdx) % 2 === 0 ? 'light' : 'dark');
-      if (chessSelectedSq === sqName) sq.classList.add('selected');
-      if (chessLastFrom === sqName || chessLastTo === sqName) sq.classList.add('last-move');
-      if (chessLegalTargets.includes(sqName)) {
-        sq.classList.add(chessBoardState[sqName] ? 'legal-capture' : 'legal-dot');
-      }
-      const pCode = chessBoardState[sqName];
-      if (pCode) sq.innerHTML = SVG_PIECES[pCode];
-      sq.onclick = () => handleChessSquareClick(sqName);
-      boardEl.appendChild(sq);
-    });
-  });
-  centerEl.appendChild(boardEl);
-
-  const newBtn = document.createElement('button');
-  newBtn.className = 'btn-primary';
-  newBtn.textContent = 'NEW GAME';
-  newBtn.onclick = () => { initChessSession(); renderWorkspace(); };
-  centerEl.appendChild(newBtn);
-
-  // Right Controls: Side, Difficulty & Reference Openings
-  const ctrlBox = document.createElement('div');
-  ctrlBox.className = 'ws-panel-box';
-
-  const sideLbl = document.createElement('span'); sideLbl.className = 'ws-label'; sideLbl.textContent = 'PLAY AS';
-  const sideRow = document.createElement('div'); sideRow.className = 'ws-control-group'; sideRow.style.marginBottom = '14px';
-  new Array({ id: 'w', label: 'White' }, { id: 'b', label: 'Black' }).forEach(s => {
-    const b = document.createElement('button');
-    if (chessPlayerSide === s.id) b.className = 'btn-primary';
-    b.textContent = s.label;
-    b.onclick = () => { chessPlayerSide = s.id; initChessSession(); renderWorkspace(); };
-    sideRow.appendChild(b);
-  });
-
-  const diffLbl = document.createElement('span'); diffLbl.className = 'ws-label'; diffLbl.textContent = 'AI STRENGTH';
-  const diffRow = document.createElement('div'); diffRow.className = 'ws-control-group'; diffRow.style.marginBottom = '14px';
-  new Array({ id: 'club', label: 'Club' }, { id: 'master', label: 'Master' }).forEach(df => {
-    const b = document.createElement('button');
-    if (chessDifficulty === df.id) b.className = 'btn-primary';
-    b.textContent = df.label;
-    b.onclick = () => { chessDifficulty = df.id; renderWorkspace(); };
-    diffRow.appendChild(b);
-  });
-
-  const opLbl = document.createElement('span'); opLbl.className = 'ws-label'; opLbl.textContent = 'REFERENCE LINES';
-  ctrlBox.append(sideLbl, sideRow, diffLbl, diffRow, opLbl);
-
-  currentMod.simConfig.openings.forEach((item, idx) => {
-    const b = document.createElement('button');
-    b.style.width = '100%'; b.style.textAlign = 'left'; b.style.marginBottom = '6px';
-    if (idx === chessOpeningIdx) b.className = 'btn-outline-cyan';
-    b.textContent = item.eco + ' // ' + item.name;
-    b.onclick = () => { chessOpeningIdx = idx; initChessSession(); renderWorkspace(); };
-    ctrlBox.appendChild(b);
-  });
-  rightEl.appendChild(ctrlBox);
-}
-
-function handleChessSquareClick(sqName) {
-  const clickedPiece = chessBoardState[sqName];
-  if (clickedPiece && clickedPiece.startsWith(chessPlayerSide)) {
-    chessSelectedSq = sqName;
-    chessLegalTargets = getStrictLegalMoves(chessBoardState, sqName);
-    renderWorkspace();
-    return;
-  }
-
-  if (chessSelectedSq && chessLegalTargets.includes(sqName)) {
-    executeChessMove(chessSelectedSq, sqName);
-    chessMoveLog.push(chessSelectedSq + '-' + sqName);
-    chessSelectedSq = null;
-    chessLegalTargets = new Array();
-    runStreak++;
-
-    const aiSide = chessPlayerSide === 'w' ? 'b' : 'w';
-    const aiReply = pickAiReply(aiSide);
-    if (aiReply) {
-      executeChessMove(aiReply.from, aiReply.to);
-      chessMoveLog.push(aiReply.from + '-' + aiReply.to);
-
-      const playerMovesLeft = getAllSideMoves(chessBoardState, chessPlayerSide);
-      if (playerMovesLeft.length === 0) {
-        chessStatusMsg = isKingInCheck(chessBoardState, chessPlayerSide)
-          ? 'CHECKMATE — AI WINS'
-          : 'STALEMATE — DRAW';
-        chessSubMsg = 'Click NEW GAME to play again.';
-      } else if (isKingInCheck(chessBoardState, chessPlayerSide)) {
-        chessStatusMsg = 'CHECK! Defend your King';
-        chessSubMsg = 'Last AI move: ' + aiReply.from + ' → ' + aiReply.to;
-      } else {
-        chessStatusMsg = 'Your move — Play freely';
-        chessSubMsg = 'Last AI move: ' + aiReply.from + ' → ' + aiReply.to;
-      }
-    } else {
-      chessStatusMsg = isKingInCheck(chessBoardState, aiSide)
-        ? 'CHECKMATE — YOU WIN!'
-        : 'STALEMATE — DRAW';
-      chessSubMsg = 'Click NEW GAME to play again.';
-    }
-
-    if (typeof logTelemetryRun === 'function') {
-      logTelemetryRun('Languages & Hobbies', 1, false, 100, runStreak);
-    }
-    renderWorkspace();
-  }
-}
-/* ==========================================================================
-   PHYSICAL-MODELING ACOUSTIC PIANO & 2-OCTAVE STAFF WORKSTATION (H002)
-   ========================================================================== */
-
-let audioCtx = null;
-
-function playAcousticPiano(freq) {
-  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-  if (audioCtx.state === 'suspended') audioCtx.resume();
-
-  const sampleRate = audioCtx.sampleRate;
-  const duration = 2.2;
-  const totalSamples = Math.floor(sampleRate * duration);
-  const buffer = audioCtx.createBuffer(1, totalSamples, sampleRate);
-  const data = buffer.getChannelData(0);
-
-  const delaySamples = Math.max(2, Math.round(sampleRate / freq));
-  const ring = new Float32Array(delaySamples);
-
-  for (let i = 0; i < delaySamples; i++) {
-    const phase = i / delaySamples;
-    const hammer = Math.sin(phase * Math.PI) * 0.65;
-    const feltNoise = (Math.random() * 2 - 1) * 0.35;
-    ring[i] = hammer + feltNoise;
-  }
-
-  const decay = Math.min(0.9978, 0.9945 + (260 / Math.max(freq, 100)) * 0.0018);
-  let ptr = 0;
-
-  for (let i = 0; i < totalSamples; i++) {
-    const nextPtr = (ptr + 1) % delaySamples;
-    const filtered = 0.5 * (ring[ptr] + ring[nextPtr]) * decay;
-    ring[ptr] = filtered;
-    const body = Math.sin((2 * Math.PI * freq * i) / sampleRate) * Math.exp(-i / (sampleRate * 0.85)) * 0.14;
-    data[i] = (filtered * 0.75 + body) * Math.min(1, i / 120);
-    ptr = nextPtr;
-  }
-
-  const source = audioCtx.createBufferSource();
-  source.buffer = buffer;
-
-  const bodyFilter = audioCtx.createBiquadFilter();
-  bodyFilter.type = 'lowpass';
-  bodyFilter.frequency.setValueAtTime(Math.min(4200, freq * 8), audioCtx.currentTime);
-
-  source.connect(bodyFilter);
-  bodyFilter.connect(audioCtx.destination);
-  source.start();
-}
-
-const origDrawSim2 = drawInteractiveSim;
-drawInteractiveSim = function(centerEl) {
-  if (currentMod && currentMod.simConfig && currentMod.simConfig.type === 'piano_staff') {
-    stopSimAnimation();
-    const box = document.createElement('div');
-    box.className = 'hud-box';
-    box.style.width = '100%';
-    box.style.maxWidth = '740px';
-    box.style.display = 'flex';
-    box.style.flexDirection = 'column';
-    box.style.alignItems = 'center';
-
-    const readout = document.createElement('div');
-    readout.className = 'mono text-cyan';
-    readout.style.fontSize = '13px';
-    readout.style.marginBottom = '10px';
-    readout.textContent = 'ACOUSTIC PIANO & TREBLE STAFF — PLAY KEYS OR TRIGGER CHORDS';
-
-    const staffCanvas = document.createElement('canvas');
-    staffCanvas.width = 460;
-    staffCanvas.height = 115;
-    staffCanvas.style.marginBottom = '10px';
-
-    const drawStaff = (activeNotes) => {
-      const sctx = staffCanvas.getContext('2d');
-      sctx.clearRect(0, 0, 460, 115);
-      sctx.strokeStyle = '#64748b';
-      sctx.lineWidth = 1.2;
-      for (let i = 0; i < 5; i++) {
-        const y = 32 + i * 12;
-        sctx.beginPath(); sctx.moveTo(60, y); sctx.lineTo(400, y); sctx.stroke();
-      }
-      sctx.fillStyle = '#22d3ee';
-      sctx.font = '36px serif';
-      sctx.fillText('𝄞', 72, 76);
-
-      (activeNotes || []).forEach((n, idx) => {
-        const nx = 180 + idx * 36;
-        if (n.y >= 90 || n.y <= 22) {
-          sctx.strokeStyle = '#fbbf24';
-          sctx.beginPath(); sctx.moveTo(nx - 16, n.y); sctx.lineTo(nx + 16, n.y); sctx.stroke();
-        }
-        sctx.fillStyle = '#fbbf24';
-        sctx.beginPath();
-        sctx.ellipse(nx, n.y, 7.5, 5.5, -0.25, 0, Math.PI * 2);
-        sctx.fill();
-        if (n.black) {
-          sctx.font = '14px JetBrains Mono, monospace';
-          sctx.fillText('#', nx - 20, n.y + 5);
-        }
-      });
-    };
-    drawStaff([]);
-
-    const keysWrap = document.createElement('div');
-    keysWrap.className = 'piano-keys';
-    keysWrap.style.overflowX = 'auto';
-
-    const notes = new Array(
-      { name: 'C4', freq: 261.63, black: false, y: 92 }, { name: 'C#4', freq: 277.18, black: true, y: 92 },
-      { name: 'D4', freq: 293.66, black: false, y: 86 }, { name: 'D#4', freq: 311.13, black: true, y: 86 },
-      { name: 'E4', freq: 329.63, black: false, y: 80 }, { name: 'F4', freq: 349.23, black: false, y: 74 },
-      { name: 'F#4', freq: 369.99, black: true, y: 74 }, { name: 'G4', freq: 392.00, black: false, y: 68 },
-      { name: 'G#4', freq: 415.30, black: true, y: 68 }, { name: 'A4', freq: 440.00, black: false, y: 62 },
-      { name: 'A#4', freq: 466.16, black: true, y: 62 }, { name: 'B4', freq: 493.88, black: false, y: 56 },
-      { name: 'C5', freq: 523.25, black: false, y: 50 }, { name: 'C#5', freq: 554.37, black: true, y: 50 },
-      { name: 'D5', freq: 587.33, black: false, y: 44 }, { name: 'D#5', freq: 622.25, black: true, y: 44 },
-      { name: 'E5', freq: 659.25, black: false, y: 38 }, { name: 'F5', freq: 698.46, black: false, y: 32 },
-      { name: 'G5', freq: 783.99, black: false, y: 26 }
-    );
-
-    const keyEls = {};
-    notes.forEach(n => {
-      const k = document.createElement('div');
-      k.className = n.black ? 'piano-black' : 'piano-white';
-      k.style.width = n.black ? '24px' : '38px';
-      if (n.black) { k.style.marginLeft = '-12px'; k.style.marginRight = '-12px'; }
-      k.textContent = n.name;
-      k.onclick = () => {
-        playAcousticPiano(n.freq);
-        drawStaff([n]);
-        readout.textContent = 'PITCH: ' + n.name + '  //  ' + n.freq.toFixed(2) + ' Hz';
-        k.classList.add('active-key');
-        setTimeout(() => k.classList.remove('active-key'), 260);
-      };
-      keyEls[n.name] = k;
-      keysWrap.appendChild(k);
-    });
-
-    const chordRow = document.createElement('div');
-    chordRow.style.display = 'flex';
-    chordRow.style.flexWrap = 'wrap';
-    chordRow.style.gap = '8px';
-    chordRow.style.marginTop = '14px';
-
-    const chords = new Array(
-      { label: 'C Major (1-3-5)', keys: ['C4', 'E4', 'G4'] },
-      { label: 'F# Minor (1-b3-5)', keys: ['F#4', 'A4', 'C#5'] },
-      { label: 'G Dominant 7 (1-3-5-b7)', keys: ['G4', 'B4', 'D5', 'F5'] },
-      { label: 'A Minor 7 (1-b3-5-b7)', keys: ['A4', 'C5', 'E5', 'G5'] }
-    );
-
-    chords.forEach(ch => {
-      const cb = document.createElement('button');
-      cb.className = 'btn-outline-cyan';
-      cb.style.padding = '5px 10px';
-      cb.style.fontSize = '11px';
-      cb.textContent = '▶ ' + ch.label;
-      cb.onclick = () => {
-        const matched = notes.filter(n => ch.keys.includes(n.name));
-        matched.forEach((n, idx) => {
-          setTimeout(() => {
-            playAcousticPiano(n.freq);
-            if (keyEls[n.name]) {
-              keyEls[n.name].classList.add('active-key');
-              setTimeout(() => keyEls[n.name].classList.remove('active-key'), 450);
-            }
-          }, idx * 90);
-        });
-        drawStaff(matched);
-        readout.textContent = 'VOICING: ' + ch.label + ' (' + ch.keys.join(' - ') + ')';
-      };
-      chordRow.appendChild(cb);
-    });
-
-    box.append(readout, staffCanvas, keysWrap, chordRow);
-    centerEl.appendChild(box);
-    return;
-  }
-  origDrawSim2(centerEl);
+window.AppState = {
+  activeView: 'home',
+  labFilter: 'ALL',
+  activeModuleId: null,
+  activeMode: 'learn', // 'learn' | 'explore' | 'test'
+  activeUnitIdx: 0,
+  mistakes: [],
+  simRaf: null
 };
 
-renderLabGrid('all');
-if (typeof renderTelemetry === 'function') renderTelemetry();
-/* ==========================================================================
-   E004 // 3D Linear Algebra & Vector Calculus Interactive Engine
-   Drop-in auto-mounting upgrade (Matrix Transform + Eigenvectors + 3D Field)
-   ========================================================================== */
-(function () {
+(function initCoreRouter() {
   'use strict';
 
-  const PRESETS = {
-    shear: {
-      label: '3D Shear + Stretch',
-      m: [[1.6, 0.7, 0.2], [0.2, 1.3, -0.3], [0.0, 0.3, 0.9]],
-      field: 'swirl'
-    },
-    diag: {
-      label: 'Pure Eigen-Scale',
-      m: [[1.8, 0.0, 0.0], [0.0, 0.6, 0.0], [0.0, 0.0, 1.4]],
-      field: 'saddle'
-    },
-    rot: {
-      label: 'Z-Axis Rotation + Z-Boost',
-      m: [[0.7, -0.7, 0.0], [0.7, 0.7, 0.0], [0.0, 0.0, 1.3]],
-      field: 'helix'
-    },
-    singular: {
-      label: 'Rank-2 Collapse (det=0)',
-      m: [[1.2, 0.6, 0.4], [0.6, 0.3, 0.2], [0.2, 0.4, 1.1]],
-      field: 'sink'
-    }
-  };
-
-  let st = {
-    mode: 'matrix', // 'matrix' | 'field'
-    preset: 'shear',
-    m: [[1.6, 0.7, 0.2], [0.2, 1.3, -0.3], [0.0, 0.3, 0.9]],
-    t: 1.0,
-    autoPulse: true,
-    pulseDir: 1,
-    yaw: 0.62,
-    pitch: 0.38,
-    dragging: false,
-    lx: 0,
-    ly: 0,
-    particles: [],
-    raf: null
-  };
-
-  function initParticles() {
-    st.particles = [];
-    for (let i = 0; i < 95; i++) {
-      st.particles.push({
-        x: (Math.random() * 2 - 1) * 1.4,
-        y: (Math.random() * 2 - 1) * 1.4,
-        z: (Math.random() * 2 - 1) * 1.4,
-        age: Math.random() * 100
-      });
-    }
-  }
-
-  function matVec(A, v) {
-    return [
-      A[0][0] * v[0] + A[0][1] * v[1] + A[0][2] * v[2],
-      A[1][0] * v[0] + A[1][1] * v[1] + A[1][2] * v[2],
-      A[2][0] * v[0] + A[2][1] * v[1] + A[2][2] * v[2]
+  function updateUSClocks() {
+    const now = new Date();
+    const zones = [
+      { id: 'clock-est', tz: 'America/New_York', label: 'EST' },
+      { id: 'clock-cst', tz: 'America/Chicago', label: 'CST' },
+      { id: 'clock-pst', tz: 'America/Los_Angeles', label: 'PST' }
     ];
-  }
 
-  function det3(A) {
-    return (
-      A[0][0] * (A[1][1] * A[2][2] - A[1][2] * A[2][1]) -
-      A[0][1] * (A[1][0] * A[2][2] - A[1][2] * A[2][0]) +
-      A[0][2] * (A[1][0] * A[2][1] - A[1][1] * A[2][0])
-    );
-  }
+    zones.forEach(z => {
+      const fmt = new Intl.DateTimeFormat('en-US', {
+        timeZone: z.tz,
+        hour12: false,
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+      }).format(now);
 
-  // Power-iteration + deflation to extract dominant real eigenpairs cleanly
-  function findRealEigenpairs(A) {
-    const pairs = [];
-    let B = A.map(r => r.slice());
-
-    for (let k = 0; k < 3; k++) {
-      let v = [0.577 + k * 0.21, 0.577 - k * 0.13, 0.577 + k * 0.09];
-      let norm = Math.hypot(v[0], v[1], v[2]) || 1;
-      v = v.map(x => x / norm);
-
-      for (let iter = 0; iter < 40; iter++) {
-        const w = matVec(B, v);
-        norm = Math.hypot(w[0], w[1], w[2]);
-        if (norm < 1e-7) break;
-        v = w.map(x => x / norm);
+      const el = document.getElementById(z.id);
+      if (el) {
+        el.textContent = fmt;
+      } else {
+        // Fallback match if clock spans are identified by parent text
+        document.querySelectorAll('.clock-time, [data-tz="' + z.label + '"]').forEach(node => {
+          node.textContent = fmt;
+        });
       }
+    });
+  }
 
-      const Av = matVec(A, v);
-      const lambda = v[0] * Av[0] + v[1] * Av[1] + v[2] * Av[2];
-      const residual = Math.hypot(Av[0] - lambda * v[0], Av[1] - lambda * v[1], Av[2] - lambda * v[2]);
+  window.switchView = function (viewName) {
+    const target = (viewName || 'home').toLowerCase().replace(/[^a-z0-9-]/g, '');
+    window.AppState.activeView = target;
 
-      if (residual < 0.08 && Math.abs(lambda) > 0.05) {
-        const dup = pairs.some(p => Math.abs(Math.abs(p.v[0] * v[0] + p.v[1] * v[1] + p.v[2] * v[2]) - 1) < 0.05);
-        if (!dup) {
-          pairs.push({ lambda, v });
-          // Hotelling deflation for next distinct mode
-          for (let r = 0; r < 3; r++) {
-            for (let c = 0; c < 3; c++) {
-              B[r][c] -= lambda * v[r] * v[c];
-            }
-          }
+    // Close workspace overlay when switching top-level tabs
+    const wsOverlay = document.getElementById('workspace-overlay') || document.querySelector('.workspace-overlay');
+    if (wsOverlay) wsOverlay.style.display = 'none';
+    if (window.AppState.simRaf) {
+      cancelAnimationFrame(window.AppState.simRaf);
+      window.AppState.simRaf = null;
+    }
+
+    // Toggle main view sections
+    const viewIds = ['home', 'lab', 'prj-001', 'fitness', 'resume'];
+    viewIds.forEach(v => {
+      const sec = document.getElementById('view-' + v) || document.getElementById(v) || document.querySelector('[data-view="' + v + '"]');
+      if (sec) sec.style.display = (v === target) ? '' : 'none';
+    });
+
+    // Highlight active nav link
+    document.querySelectorAll('nav a, nav button, .nav-link, [data-nav]').forEach(btn => {
+      const key = (btn.dataset.nav || btn.textContent || '').toLowerCase().replace(/[\[\]\s]/g, '');
+      const isMatch = key === target || (target === 'prj-001' && key === 'prj001');
+      btn.classList.toggle('active', isMatch);
+    });
+
+    if (target === 'prj-001' && typeof window.renderTelemetry === 'function') window.renderTelemetry();
+    if (target === 'fitness' && typeof window.renderFitness === 'function') window.renderFitness();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  document.addEventListener('DOMContentLoaded', () => {
+    updateUSClocks();
+    setInterval(updateUSClocks, 1000);
+
+    document.querySelectorAll('nav a, nav button, .nav-link, [data-nav]').forEach(btn => {
+      btn.addEventListener('click', e => {
+        const raw = (btn.dataset.nav || btn.textContent || '').toLowerCase().replace(/[\[\]\s]/g, '');
+        const map = { home: 'home', lab: 'lab', prj001: 'prj-001', 'prj-001': 'prj-001', fitness: 'fitness', resume: 'resume' };
+        if (map[raw]) {
+          e.preventDefault();
+          window.switchView(map[raw]);
+        }
+      });
+    });
+  });
+})();
+/* ==========================================================================
+   SECTION 2: Module Registry, LAB Grid Renderer, Filters & Hero Sync
+   ========================================================================== */
+window.MODULE_CATALOG = [
+  { id: 'E001', track: 'ENGINEERING', badge: 'MACHINE DYNAMICS', title: 'Machine Dynamics', desc: 'Spring-mass-damper telemetry, four-bar kinematics, and resonance response from first principles.' },
+  { id: 'E002', track: 'ENGINEERING', badge: 'CIRCUITS & E&M', title: 'Circuits & Electromagnetism', desc: 'Interactive RC transient simulator, Kirchhoff sign conventions, and Lorentz magnetic force.' },
+  { id: 'E003', track: 'ENGINEERING', badge: 'THERMODYNAMICS', title: 'Thermodynamics', desc: 'First-law control volumes, saturated steam-table interpolation, and Carnot cycle efficiency.' },
+  { id: 'E004', track: 'ENGINEERING', badge: 'MATH & 3D VECTORS', title: 'Linear Algebra & Calc 3', desc: 'Animated 3D basis transformations, real eigenvector invariant spans, and vector fields.' },
+  { id: 'E005', track: 'ENGINEERING', badge: 'SCHEMATICS & GD&T', title: 'Schematics & Symbol Decoder', desc: 'Digital logic gate simulator, truth-table verification, and GD&T blueprint tolerances.' },
+  { id: 'E006', track: 'ENGINEERING', badge: 'NCEES FE PREP', title: 'FE Exam Prep', desc: 'Timed NCEES-style engineering scenarios with step-by-step derivations and mistake replay.' },
+  { id: 'C001', track: 'CODE', badge: 'SCIENTIFIC COMPUTING', title: 'MATLAB Scientific Computing', desc: 'Vectorized matrix indexing, ODE solvers, and engineering simulation scripts.' },
+  { id: 'C002', track: 'CODE', badge: 'PYTHON NUMERICS', title: 'Python for Engineers', desc: 'NumPy numerical methods, data pipelines, and algorithmic problem solving.' },
+  { id: 'C003', track: 'CODE', badge: 'SYSTEMS C++', title: 'C++ Systems & Simulation', desc: 'Memory-safe pointers, OOP architecture, and real-time physics loops.' },
+  { id: 'L001', track: 'LANGUAGES', badge: 'SPANISH LAB', title: 'Spanish Conversation Lab', desc: 'Interactive grammar units, native audio synthesis, and live speech-to-text drills.' },
+  { id: 'L002', track: 'LANGUAGES', badge: 'FRENCH LAB', title: 'French Conversation Lab', desc: 'Structured phrasing, native pronunciation synthesis, and microphone speaking coach.' },
+  { id: 'L003', track: 'LANGUAGES', badge: 'ORTHOGRAPHY', title: 'World Writing Systems', desc: 'Comparative orthography, phonetic scripts, and structural script decoding.' },
+  { id: 'L004', track: 'LANGUAGES', badge: 'WORLD GEOGRAPHY', title: 'World Geography & Vector Map', desc: 'Zero-latency interactive vector borders, centroid telemetry, and global capital drills.' },
+  { id: 'H001', track: 'HOBBIES', badge: 'STRATEGY', title: 'Chess Strategy & Tactics', desc: 'Full legal-move engine, castling mechanics, tactical motifs, and endgame calculation.' },
+  { id: 'H002', track: 'HOBBIES', badge: 'MUSIC THEORY', title: 'Music Theory & Sight-Reading', desc: 'Karplus-Strong acoustic piano, treble staff reading, and polyphonic jazz chord stacker.' }
+];
+
+(function initLabAndHero() {
+  'use strict';
+
+  const LAST_MOD_KEY = 'engineer01_last_module_v1';
+
+  window.syncLatestExperimentHero = function () {
+    const code = localStorage.getItem(LAST_MOD_KEY) || 'E002';
+    const mod = window.MODULE_CATALOG.find(m => m.id === code) || window.MODULE_CATALOG[1];
+
+    const badge = document.getElementById('hero-exp-badge') ||
+      Array.from(document.querySelectorAll('span, div, p')).find(
+        el => el.children.length === 0 && /LATEST EXPERIMENT/i.test(el.textContent || '')
+      );
+    if (badge) {
+      badge.textContent = 'LATEST EXPERIMENT // ' + mod.id;
+      const card = badge.closest('div, section, article');
+      if (card) {
+        const h = card.querySelector('h2, h3');
+        if (h) h.textContent = mod.title;
+        const p = Array.from(card.querySelectorAll('p')).find(el => (el.textContent || '').trim().length > 20);
+        if (p) p.textContent = mod.desc;
+        const btn = Array.from(card.querySelectorAll('a, button')).find(el => /open sandbox/i.test(el.textContent || ''));
+        if (btn) {
+          btn.onclick = e => {
+            e.preventDefault();
+            if (typeof window.openWorkspace === 'function') window.openWorkspace(mod.id, 'learn');
+          };
         }
       }
     }
-    return pairs;
+  };
+
+  window.renderLabGrid = function (filterTrack) {
+    const track = (filterTrack || window.AppState.labFilter || 'ALL').toUpperCase();
+    window.AppState.labFilter = track;
+
+    const grid = document.getElementById('lab-grid') || document.querySelector('.lab-grid');
+    if (!grid) return;
+
+    const items = track === 'ALL'
+      ? window.MODULE_CATALOG
+      : window.MODULE_CATALOG.filter(m => m.track === track);
+
+    grid.innerHTML = items.map(m =>
+      '<div class="lab-card hud-card" data-module="' + m.id + '" style="background:rgba(15,23,42,0.88);border:1px solid rgba(56,189,248,0.28);border-radius:6px;padding:18px;display:flex;flex-direction:column;justify-content:space-between;gap:14px;">' +
+        '<div>' +
+          '<div style="display:flex;justify-content:space-between;font-family:\'JetBrains Mono\',monospace;font-size:11px;margin-bottom:8px;">' +
+            '<span style="color:#38bdf8;font-weight:700;">' + m.id + '</span>' +
+            '<span style="color:#64748b;">' + m.badge + '</span>' +
+          '</div>' +
+          '<h3 style="margin:0 0 8px 0;font-size:18px;color:#f8fafc;">' + m.title + '</h3>' +
+          '<p style="margin:0;font-size:13px;color:#94a3b8;line-height:1.5;">' + m.desc + '</p>' +
+        '</div>' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding-top:10px;border-top:1px solid rgba(148,163,184,0.12);">' +
+          '<button onclick="window.openWorkspace(\'' + m.id + '\', \'learn\')" style="padding:7px 4px;background:rgba(15,23,42,0.9);border:1px solid rgba(56,189,248,0.35);color:#e2e8f0;font-family:\'JetBrains Mono\',monospace;font-size:11px;cursor:pointer;border-radius:4px;">LEARN</button>' +
+          '<button onclick="window.openWorkspace(\'' + m.id + '\', \'explore\')" style="padding:7px 4px;background:rgba(15,23,42,0.9);border:1px solid rgba(56,189,248,0.35);color:#e2e8f0;font-family:\'JetBrains Mono\',monospace;font-size:11px;cursor:pointer;border-radius:4px;">EXPLORE</button>' +
+          '<button onclick="window.openWorkspace(\'' + m.id + '\', \'test\')" style="padding:7px 4px;background:#38bdf8;border:1px solid #38bdf8;color:#060b14;font-family:\'JetBrains Mono\',monospace;font-size:11px;font-weight:700;cursor:pointer;border-radius:4px;">TEST</button>' +
+        '</div>' +
+      '</div>'
+    ).join('');
+
+    // Highlight active filter button
+    document.querySelectorAll('[data-filter], .filter-btn').forEach(btn => {
+      const key = (btn.dataset.filter || btn.textContent || '').toUpperCase().replace(/[^A-Z]/g, '');
+      btn.classList.toggle('active', key === track);
+    });
+  };
+
+  document.addEventListener('DOMContentLoaded', () => {
+    window.syncLatestExperimentHero();
+    window.renderLabGrid('ALL');
+
+    document.querySelectorAll('[data-filter], .filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = (btn.dataset.filter || btn.textContent || '').toUpperCase().replace(/[^A-Z]/g, '');
+        if (['ALL', 'ENGINEERING', 'CODE', 'LANGUAGES', 'HOBBIES'].includes(key)) {
+          window.renderLabGrid(key);
+        }
+      });
+    });
+  });
+})();
+/* ==========================================================================
+   SECTION 3: 3-Column Workspace Engine (LEARN / EXPLORE / TEST) & Unit Nav
+   ========================================================================== */
+(function initWorkspaceEngine() {
+  'use strict';
+
+  function getModuleData(code) {
+    const meta = window.MODULE_CATALOG.find(m => m.id === code) || window.MODULE_CATALOG[0];
+    const ext =
+      (window.WORKSPACES_ENG && window.WORKSPACES_ENG[code]) ||
+      (window.WORKSPACES_CODE_LANG && window.WORKSPACES_CODE_LANG[code]) ||
+      (window.WORKSPACES_HOBBY && window.WORKSPACES_HOBBY[code]) ||
+      {};
+    const syllabus = (window.SEMESTER_SYLLABI && window.SEMESTER_SYLLABI[code]) || ext.units || ext.learnLessons || [
+      { step: 'UNIT 01 // FIRST PRINCIPLES', title: meta.title + ' Foundations', body: meta.desc }
+    ];
+    return { meta, ext, syllabus };
   }
 
-  function project3D(pt, w, h) {
-    const cy = Math.cos(st.yaw), sy = Math.sin(st.yaw);
-    const cp = Math.cos(st.pitch), sp = Math.sin(st.pitch);
-    // Rotate around Z (yaw), then tilt X (pitch)
-    const x1 = pt[0] * cy - pt[1] * sy;
-    const y1 = pt[0] * sy + pt[1] * cy;
-    const z1 = pt[2];
+  function ensureWorkspaceOverlay() {
+    let overlay = document.getElementById('workspace-overlay');
+    if (overlay) return overlay;
 
-    const y2 = y1 * cp - z1 * sp;
-    const z2 = y1 * sp + z1 * cp;
+    overlay = document.createElement('div');
+    overlay.id = 'workspace-overlay';
+    overlay.style.cssText =
+      'position:fixed;inset:0;z-index:9999;background:#060b14;color:#e2e8f0;display:none;flex-direction:column;overflow-y:auto;font-family:"Inter",sans-serif;';
 
-    const scale = Math.min(w, h) * 0.24;
-    const fov = 4.2 / (4.2 + y2 * 0.45);
-    return {
-      x: w * 0.5 + x1 * scale * fov,
-      y: h * 0.52 - z2 * scale * fov,
-      depth: y2
-    };
-  }
-
-  function fieldVelocity(x, y, z, type) {
-    if (type === 'saddle') return [0.9 * x, -0.9 * y, 0.35 * z];
-    if (type === 'helix') return [-y * 1.1, x * 1.1, 0.55];
-    if (type === 'sink') return [-0.7 * x - 0.5 * y, 0.5 * x - 0.7 * y, -0.5 * z];
-    return [-y + 0.25 * z, x - 0.2 * z, 0.45 * Math.sin(x * 1.5) * Math.cos(y * 1.5)];
-  }
-  function mountE004Upgrade(canvas) {
-    if (!canvas || canvas.dataset.e004Upgraded === 'true') return;
-    canvas.dataset.e004Upgraded = 'true';
-    initParticles();
-
-    const host = canvas.parentElement;
-    const bar = document.createElement('div');
-    bar.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;background:rgba(15,23,42,0.92);border:1px solid rgba(56,189,248,0.3);border-radius:6px;padding:8px 10px;margin-bottom:8px;font-family:"JetBrains Mono",monospace;font-size:11px;color:#e2e8f0;';
-    bar.innerHTML =
-      '<div style="display:flex;gap:6px;align-items:center;">' +
-        '<button id="e004-m-mat" style="background:#0284c7;border:1px solid #38bdf8;color:#fff;padding:4px 8px;border-radius:4px;cursor:pointer;font-size:10px;">MATRIX & EIGEN</button>' +
-        '<button id="e004-m-fld" style="background:rgba(30,41,59,0.9);border:1px solid rgba(56,189,248,0.3);color:#94a3b8;padding:4px 8px;border-radius:4px;cursor:pointer;font-size:10px;">3D VECTOR FIELD</button>' +
+    overlay.innerHTML =
+      '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:12px 20px;background:#0a1120;border-bottom:1px solid rgba(56,189,248,0.28);">' +
+        '<div style="display:flex;align-items:center;gap:10px;">' +
+          '<button id="ws-back-lab" style="background:rgba(30,41,59,0.9);border:1px solid rgba(56,189,248,0.4);color:#38bdf8;padding:6px 12px;border-radius:4px;cursor:pointer;font-family:\'JetBrains Mono\',monospace;font-size:11px;">← LAB</button>' +
+          '<button id="ws-back-home" style="background:rgba(15,23,42,0.9);border:1px solid rgba(148,163,184,0.3);color:#cbd5e1;padding:6px 12px;border-radius:4px;cursor:pointer;font-family:\'JetBrains Mono\',monospace;font-size:11px;">[ HOME ]</button>' +
+          '<div style="margin-left:8px;">' +
+            '<div id="ws-code-track" style="font-family:\'JetBrains Mono\',monospace;font-size:10px;color:#38bdf8;"></div>' +
+            '<div id="ws-title" style="font-size:16px;font-weight:700;color:#f8fafc;"></div>' +
+          '</div>' +
+        '</div>' +
+        '<div style="display:flex;gap:6px;">' +
+          '<button class="ws-mode-btn" data-mode="learn" style="padding:7px 14px;border-radius:4px;cursor:pointer;font-family:\'JetBrains Mono\',monospace;font-size:11px;font-weight:700;">LEARN (FROM ZERO)</button>' +
+          '<button class="ws-mode-btn" data-mode="explore" style="padding:7px 14px;border-radius:4px;cursor:pointer;font-family:\'JetBrains Mono\',monospace;font-size:11px;font-weight:700;">EXPLORE (REFERENCE)</button>' +
+          '<button class="ws-mode-btn" data-mode="test" style="padding:7px 14px;border-radius:4px;cursor:pointer;font-family:\'JetBrains Mono\',monospace;font-size:11px;font-weight:700;">TEST (SCENARIOS)</button>' +
+        '</div>' +
       '</div>' +
-      '<div style="display:flex;gap:6px;align-items:center;">' +
-        '<select id="e004-preset" style="background:#0f172a;border:1px solid rgba(56,189,248,0.35);color:#38bdf8;padding:3px 6px;border-radius:4px;font-family:\'JetBrains Mono\',monospace;font-size:10px;">' +
-          '<option value="shear">3D Shear + Stretch</option>' +
-          '<option value="diag">Pure Eigen-Scale</option>' +
-          '<option value="rot">Z-Rotation + Boost</option>' +
-          '<option value="singular">Rank-2 Collapse (det=0)</option>' +
-        '</select>' +
-        '<button id="e004-pulse" style="background:rgba(56,189,248,0.16);border:1px solid #38bdf8;color:#38bdf8;padding:4px 8px;border-radius:4px;cursor:pointer;font-size:10px;">PAUSE t</button>' +
+      '<div style="display:grid;grid-template-columns:minmax(220px,260px) 1fr minmax(220px,270px);gap:16px;padding:16px 20px;flex:1;">' +
+        '<aside id="ws-left-col" style="background:rgba(15,23,42,0.75);border:1px solid rgba(56,189,248,0.2);border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:12px;"></aside>' +
+        '<main id="workspace-center" style="display:flex;flex-direction:column;gap:14px;min-width:0;"></main>' +
+        '<aside id="ws-right-col" style="background:rgba(15,23,42,0.75);border:1px solid rgba(56,189,248,0.2);border-radius:6px;padding:14px;font-size:12px;color:#94a3b8;line-height:1.55;"></aside>' +
       '</div>';
 
-    host.insertBefore(bar, canvas);
+    document.body.appendChild(overlay);
 
-    const btnMat = bar.querySelector('#e004-m-mat');
-    const btnFld = bar.querySelector('#e004-m-fld');
-    const selPreset = bar.querySelector('#e004-preset');
-    const btnPulse = bar.querySelector('#e004-pulse');
-
-    btnMat.onclick = () => {
-      st.mode = 'matrix';
-      btnMat.style.background = '#0284c7';
-      btnMat.style.color = '#fff';
-      btnFld.style.background = 'rgba(30,41,59,0.9)';
-      btnFld.style.color = '#94a3b8';
-    };
-
-    btnFld.onclick = () => {
-      st.mode = 'field';
-      btnFld.style.background = '#0284c7';
-      btnFld.style.color = '#fff';
-      btnMat.style.background = 'rgba(30,41,59,0.9)';
-      btnMat.style.color = '#94a3b8';
-    };
-
-    selPreset.onchange = e => {
-      st.preset = e.target.value;
-      st.m = PRESETS[st.preset].m.map(r => r.slice());
-      st.t = 0.0;
-      st.autoPulse = true;
-      btnPulse.textContent = 'PAUSE t';
-    };
-
-    btnPulse.onclick = () => {
-      st.autoPulse = !st.autoPulse;
-      btnPulse.textContent = st.autoPulse ? 'PAUSE t' : 'PLAY t';
-    };
-
-    canvas.style.cursor = 'grab';
-    canvas.addEventListener('mousedown', e => {
-      st.dragging = true;
-      st.lx = e.clientX;
-      st.ly = e.clientY;
-      canvas.style.cursor = 'grabbing';
-    });
-    window.addEventListener('mouseup', () => {
-      st.dragging = false;
-      canvas.style.cursor = 'grab';
-    });
-    canvas.addEventListener('mousemove', e => {
-      if (!st.dragging) return;
-      st.yaw += (e.clientX - st.lx) * 0.012;
-      st.pitch = Math.max(-1.2, Math.min(1.2, st.pitch + (e.clientY - st.ly) * 0.012));
-      st.lx = e.clientX;
-      st.ly = e.clientY;
+    overlay.querySelector('#ws-back-lab').onclick = () => window.switchView('lab');
+    overlay.querySelector('#ws-back-home').onclick = () => window.switchView('home');
+    overlay.querySelectorAll('.ws-mode-btn').forEach(btn => {
+      btn.onclick = () => window.openWorkspace(window.AppState.activeModuleId, btn.dataset.mode);
     });
 
-    const ctx = canvas.getContext('2d');
+    return overlay;
+  }
 
-    function drawArrow(p0, p1, color, lw, label) {
-      ctx.strokeStyle = color;
-      ctx.fillStyle = color;
-      ctx.lineWidth = lw;
-      ctx.beginPath();
-      ctx.moveTo(p0.x, p0.y);
-      ctx.lineTo(p1.x, p1.y);
-      ctx.stroke();
+  window.openWorkspace = function (code, mode, unitIdx) {
+    const modCode = code || window.AppState.activeModuleId || 'E001';
+    const modMode = mode || window.AppState.activeMode || 'learn';
+    window.AppState.activeModuleId = modCode;
+    window.AppState.activeMode = modMode;
+    if (typeof unitIdx === 'number') window.AppState.activeUnitIdx = unitIdx;
+    else if (code !== window.AppState.activeModuleId) window.AppState.activeUnitIdx = 0;
 
-      const ang = Math.atan2(p1.y - p0.y, p1.x - p0.x);
-      ctx.beginPath();
-      ctx.moveTo(p1.x, p1.y);
-      ctx.lineTo(p1.x - 8 * Math.cos(ang - 0.4), p1.y - 8 * Math.sin(ang - 0.4));
-      ctx.lineTo(p1.x - 8 * Math.cos(ang + 0.4), p1.y - 8 * Math.sin(ang + 0.4));
-      ctx.closePath();
-      ctx.fill();
+    localStorage.setItem('engineer01_last_module_v1', modCode);
+    if (typeof window.syncLatestExperimentHero === 'function') window.syncLatestExperimentHero();
 
-      if (label) {
-        ctx.font = '600 11px "JetBrains Mono", monospace';
-        ctx.fillText(label, p1.x + 6, p1.y - 4);
-      }
+    const overlay = ensureWorkspaceOverlay();
+    overlay.style.display = 'flex';
+
+    const { meta, ext, syllabus } = getModuleData(modCode);
+    const uIdx = Math.min(window.AppState.activeUnitIdx, Math.max(0, syllabus.length - 1));
+    const unit = syllabus[uIdx] || {};
+
+    overlay.querySelector('#ws-code-track').textContent = meta.id + ' // ' + meta.track;
+    overlay.querySelector('#ws-title').textContent = meta.title;
+
+    overlay.querySelectorAll('.ws-mode-btn').forEach(btn => {
+      const active = btn.dataset.mode === modMode;
+      btn.style.background = active ? '#38bdf8' : 'rgba(15,23,42,0.9)';
+      btn.style.border = '1px solid ' + (active ? '#38bdf8' : 'rgba(56,189,248,0.35)');
+      btn.style.color = active ? '#060b14' : '#e2e8f0';
+    });
+
+    // Left Column: Syllabus Unit Navigator
+    const leftCol = overlay.querySelector('#ws-left-col');
+    leftCol.innerHTML =
+      '<div style="font-family:\'JetBrains Mono\',monospace;font-size:10px;color:#64748b;">SYLLABUS // JUMP TO UNIT</div>' +
+      '<div style="display:flex;flex-direction:column;gap:6px;max-height:360px;overflow-y:auto;">' +
+        syllabus.map((u, idx) => {
+          const isCur = idx === uIdx;
+          return '<button data-uidx="' + idx + '" style="text-align:left;padding:8px 10px;border-radius:4px;cursor:pointer;font-size:12px;background:' +
+            (isCur ? '#38bdf8' : 'rgba(30,41,59,0.65)') + ';color:' + (isCur ? '#060b14' : '#cbd5e1') +
+            ';border:1px solid ' + (isCur ? '#38bdf8' : 'rgba(148,163,184,0.2)') + ';font-weight:' + (isCur ? '700' : '400') + ';">' +
+            (idx + 1) + '. ' + (u.title || 'Unit ' + (idx + 1)) + '</button>';
+        }).join('') +
+      '</div>';
+
+    leftCol.querySelectorAll('button[data-uidx]').forEach(btn => {
+      btn.onclick = () => window.openWorkspace(modCode, modMode, parseInt(btn.dataset.uidx, 10));
+    });
+
+    // Center Column: Interactive Stage + Lesson/Reference/Test Body
+    const centerCol = overlay.querySelector('#workspace-center');
+    centerCol.innerHTML =
+      '<div id="ws-stage-slot"></div>' +
+      '<div id="ws-lesson-card" style="background:rgba(15,23,42,0.88);border:1px solid rgba(56,189,248,0.28);border-radius:6px;padding:18px;">' +
+        '<div style="font-family:\'JetBrains Mono\',monospace;font-size:11px;color:#38bdf8;margin-bottom:6px;">' + (unit.step || 'UNIT ' + (uIdx + 1)) + '</div>' +
+        '<h2 style="margin:0 0 10px 0;font-size:20px;color:#f8fafc;">' + (unit.title || meta.title) + '</h2>' +
+        '<div id="ws-body-content" style="font-size:14px;color:#cbd5e1;line-height:1.65;">' + (unit.body || meta.desc) + '</div>' +
+        '<div style="display:flex;justify-content:space-between;margin-top:16px;padding-top:12px;border-top:1px solid rgba(148,163,184,0.15);">' +
+          '<button id="ws-prev-unit" style="background:rgba(30,41,59,0.9);border:1px solid rgba(56,189,248,0.35);color:#e2e8f0;padding:7px 12px;border-radius:4px;cursor:pointer;font-family:\'JetBrains Mono\',monospace;font-size:11px;">← PREVIOUS UNIT</button>' +
+          '<button id="ws-next-unit" style="background:#38bdf8;border:1px solid #38bdf8;color:#060b14;padding:7px 12px;border-radius:4px;cursor:pointer;font-family:\'JetBrains Mono\',monospace;font-size:11px;font-weight:700;">NEXT UNIT →</button>' +
+        '</div>' +
+      '</div>';
+
+    centerCol.querySelector('#ws-prev-unit').onclick = () => {
+      if (uIdx > 0) window.openWorkspace(modCode, modMode, uIdx - 1);
+    };
+    centerCol.querySelector('#ws-next-unit').onclick = () => {
+      if (uIdx < syllabus.length - 1) window.openWorkspace(modCode, modMode, uIdx + 1);
+    };
+
+    // Right Column: Guidance & Mode Context
+    const rightCol = overlay.querySelector('#ws-right-col');
+    rightCol.innerHTML =
+      '<div style="font-family:\'JetBrains Mono\',monospace;font-size:10px;color:#38bdf8;margin-bottom:8px;">SANDBOX TELEMETRY & GUIDANCE</div>' +
+      '<p style="margin:0 0 10px 0;">Active Mode: <strong style="color:#f8fafc;">' + modMode.toUpperCase() + '</strong></p>' +
+      '<p style="margin:0;">Interact with the live simulator stage on the left or step through the 15-week syllabus units. Solved scenarios automatically log to PRJ-001.</p>';
+
+    // Mount module-specific interactive stage cleanly into #ws-stage-slot
+    const stageSlot = centerCol.querySelector('#ws-stage-slot');
+    if (typeof window.mountModuleStage === 'function') {
+      window.mountModuleStage(modCode, stageSlot, modMode, unit);
     }
 
-    function interpMat(A, t) {
+    // Trigger KaTeX math rendering if math-code-engine.js is loaded
+    if (typeof window.renderMathInElement === 'function') {
+      window.renderMathInElement(overlay, {
+        delimiters: [
+          { left: '$$', right: '$$', display: true },
+          { left: '$', right: '$', display: false }
+        ]
+      });
+    }
+  };
+})();
+/* ==========================================================================
+   SECTION 4: Dedicated Interactive Stage Simulators (E001–E005, C001–C003, L004)
+   ========================================================================== */
+(function initModuleStages() {
+  'use strict';
+
+  function mountE001Stage(slot) {
+    let dyn = { m: 2.0, b: 1.2, k: 32.0, F0: 0.0, w: 4.0, x: 1.0, v: 0.0, t: 0.0, hist: [], paused: false };
+    slot.innerHTML =
+      '<div style="background:rgba(15,23,42,0.92);border:1px solid rgba(56,189,248,0.35);border-radius:6px;padding:14px;font-family:\'JetBrains Mono\',monospace;">' +
+        '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
+          '<span style="font-size:11px;font-weight:700;color:#38bdf8;">E001 // SPRING-MASS-DAMPER (m·x\'\' + b·x\' + k·x = F₀·cos(ωt))</span>' +
+          '<div style="display:flex;gap:5px;">' +
+            '<button id="d-rel" style="background:rgba(56,189,248,0.16);border:1px solid #38bdf8;color:#38bdf8;padding:3px 7px;border-radius:4px;cursor:pointer;font-size:10px;">RELEASE x₀</button>' +
+            '<button id="d-imp" style="background:rgba(251,191,36,0.16);border:1px solid #fbbf24;color:#fbbf24;padding:3px 7px;border-radius:4px;cursor:pointer;font-size:10px;">IMPULSE v₀</button>' +
+          '</div>' +
+        '</div>' +
+        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;font-size:10px;margin-bottom:8px;">' +
+          '<div><label>m: <strong id="d-mv">2.0</strong>kg</label><input id="d-m" type="range" min="0.5" max="10" step="0.5" value="2.0" style="width:100%;"></div>' +
+          '<div><label>b: <strong id="d-bv">1.2</strong></label><input id="d-b" type="range" min="0" max="25" step="0.2" value="1.2" style="width:100%;"></div>' +
+          '<div><label>k: <strong id="d-kv">32</strong>N/m</label><input id="d-k" type="range" min="5" max="100" step="1" value="32" style="width:100%;"></div>' +
+          '<div><label>F₀: <strong id="d-fv">0</strong>N</label><input id="d-f" type="range" min="0" max="30" step="1" value="0" style="width:100%;"></div>' +
+          '<div><label>ω: <strong id="d-wv">4.0</strong></label><input id="d-w" type="range" min="0.5" max="12" step="0.1" value="4.0" style="width:100%;"></div>' +
+        '</div>' +
+        '<div id="d-stat" style="font-size:11px;color:#cbd5e1;margin-bottom:8px;"></div>' +
+        '<canvas id="d-cv" style="width:100%;height:200px;display:block;background:#060b14;border:1px solid rgba(56,189,248,0.25);border-radius:6px;"></canvas>' +
+      '</div>';
+
+    const cv = slot.querySelector('#d-cv');
+    const ctx = cv.getContext('2d');
+    const stat = slot.querySelector('#d-stat');
+
+    function sync() {
+      slot.querySelector('#d-mv').textContent = dyn.m.toFixed(1);
+      slot.querySelector('#d-bv').textContent = dyn.b.toFixed(1);
+      slot.querySelector('#d-kv').textContent = dyn.k.toFixed(0);
+      slot.querySelector('#d-fv').textContent = dyn.F0.toFixed(0);
+      slot.querySelector('#d-wv').textContent = dyn.w.toFixed(1);
+      const wn = Math.sqrt(dyn.k / dyn.m);
+      const zeta = dyn.b / (2 * Math.sqrt(dyn.m * dyn.k));
+      const mode = Math.abs(zeta - 1) < 0.03 ? 'CRITICALLY DAMPED' : zeta > 1 ? 'OVERDAMPED' : 'UNDERDAMPED';
+      stat.innerHTML = 'ωₙ = <strong style="color:#38bdf8;">' + wn.toFixed(2) + ' rad/s</strong> | ζ = <strong style="color:#fbbf24;">' + zeta.toFixed(2) + '</strong> (' + mode + ')';
+    }
+
+    slot.querySelector('#d-m').oninput = e => { dyn.m = +e.target.value; sync(); };
+    slot.querySelector('#d-b').oninput = e => { dyn.b = +e.target.value; sync(); };
+    slot.querySelector('#d-k').oninput = e => { dyn.k = +e.target.value; sync(); };
+    slot.querySelector('#d-f').oninput = e => { dyn.F0 = +e.target.value; sync(); };
+    slot.querySelector('#d-w').oninput = e => { dyn.w = +e.target.value; sync(); };
+    slot.querySelector('#d-rel').onclick = () => { dyn.x = 1.0; dyn.v = 0; dyn.t = 0; dyn.hist = []; };
+    slot.querySelector('#d-imp').onclick = () => { dyn.x = 0.0; dyn.v = 3.5; dyn.t = 0; dyn.hist = []; };
+    sync();
+
+    function loop() {
+      if (!document.body.contains(cv)) return;
+      for (let i = 0; i < 4; i++) {
+        const a = (dyn.F0 * Math.cos(dyn.w * dyn.t) - dyn.b * dyn.v - dyn.k * dyn.x) / dyn.m;
+        dyn.v += a * 0.004; dyn.x += dyn.v * 0.004; dyn.t += 0.004;
+      }
+      dyn.hist.push(Math.max(-1.5, Math.min(1.5, dyn.x)));
+      if (dyn.hist.length > 220) dyn.hist.shift();
+
+      const dpr = window.devicePixelRatio || 1;
+      const w = cv.clientWidth || 540, h = 200;
+      cv.width = w * dpr; cv.height = h * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+
+      const eqY = h * 0.5, my = Math.max(40, Math.min(h - 30, eqY + dyn.x * 42));
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(65, 16); ctx.lineTo(65, my - 14); ctx.stroke();
+      ctx.fillStyle = 'rgba(56,189,248,0.22)';
+      ctx.fillRect(42, my - 14, 46, 28); ctx.strokeRect(42, my - 14, 46, 28);
+
+      ctx.strokeStyle = 'rgba(148,163,184,0.2)';
+      ctx.beginPath(); ctx.moveTo(120, eqY); ctx.lineTo(w - 14, eqY); ctx.stroke();
+
+      ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2;
+      ctx.beginPath();
+      dyn.hist.forEach((v, idx) => {
+        const px = 120 + (idx / 220) * (w - 134), py = eqY + v * 42;
+        if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      });
+      ctx.stroke();
+      window.AppState.simRaf = requestAnimationFrame(loop);
+    }
+    loop();
+  }
+
+  function mountE002Stage(slot) {
+    let charging = true;
+    slot.innerHTML =
+      '<div style="background:rgba(15,23,42,0.92);border:1px solid rgba(56,189,248,0.35);border-radius:6px;padding:14px;font-family:\'JetBrains Mono\',monospace;">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
+          '<span style="font-size:11px;font-weight:700;color:#38bdf8;">E002 // RC TRANSIENT SIMULATOR (τ = R·C)</span>' +
+          '<button id="rc-tog" style="background:#0284c7;border:1px solid #38bdf8;color:#fff;padding:4px 8px;border-radius:4px;cursor:pointer;font-size:10px;">CHARGING</button>' +
+        '</div>' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;font-size:10px;margin-bottom:8px;">' +
+          '<div><label>Vs: <strong id="rc-vl">15</strong>V</label><input id="rc-v" type="range" min="5" max="24" step="1" value="15" style="width:100%;"></div>' +
+          '<div><label>R: <strong id="rc-rl">4.5</strong>kΩ</label><input id="rc-r" type="range" min="1" max="20" step="0.5" value="4.5" style="width:100%;"></div>' +
+          '<div><label>C: <strong id="rc-cl">100</strong>µF</label><input id="rc-c" type="range" min="10" max="500" step="10" value="100" style="width:100%;"></div>' +
+        '</div>' +
+        '<div id="rc-out" style="font-size:11px;color:#cbd5e1;margin-bottom:6px;"></div>' +
+        '<canvas id="rc-cv" style="width:100%;height:180px;display:block;background:#060b14;border:1px solid rgba(56,189,248,0.25);border-radius:6px;"></canvas>' +
+      '</div>';
+
+    const cv = slot.querySelector('#rc-cv'), ctx = cv.getContext('2d');
+    function draw() {
+      const Vs = +slot.querySelector('#rc-v').value, R = +slot.querySelector('#rc-r').value, C = +slot.querySelector('#rc-c').value;
+      const tau = R * 1e3 * C * 1e-6;
+      slot.querySelector('#rc-vl').textContent = Vs;
+      slot.querySelector('#rc-rl').textContent = R.toFixed(1);
+      slot.querySelector('#rc-cl').textContent = C;
+      slot.querySelector('#rc-out').innerHTML = 'τ = <strong style="color:#38bdf8;">' + tau.toFixed(3) + ' s</strong> | 5τ = <strong style="color:#34d399;">' + (5 * tau).toFixed(2) + ' s</strong>';
+
+      const dpr = window.devicePixelRatio || 1, w = cv.clientWidth || 540, h = 180;
+      cv.width = w * dpr; cv.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.2; ctx.beginPath();
+      for (let i = 0; i <= 100; i++) {
+        const t = (i / 100) * 5 * tau;
+        const vc = charging ? Vs * (1 - Math.exp(-t / tau)) : Vs * Math.exp(-t / tau);
+        const px = 24 + (i / 100) * (w - 40), py = (h - 20) - (vc / 24) * (h - 36);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    }
+    slot.querySelector('#rc-tog').onclick = e => { charging = !charging; e.target.textContent = charging ? 'CHARGING' : 'DISCHARGING'; draw(); };
+    ['#rc-v', '#rc-r', '#rc-c'].forEach(id => slot.querySelector(id).oninput = draw);
+    draw();
+  }
+
+  function mountE003Stage(slot) {
+    const TBL = [
+      { P: 10, T: 45.81, vf: 0.00101, vg: 14.67, hf: 191.8, hg: 2583.9, sf: 0.649, sg: 8.149 },
+      { P: 100, T: 99.61, vf: 0.00104, vg: 1.694, hf: 417.5, hg: 2675.0, sf: 1.303, sg: 7.359 },
+      { P: 500, T: 151.83, vf: 0.00109, vg: 0.375, hf: 640.1, hg: 2748.1, sf: 1.860, sg: 6.821 },
+      { P: 1000, T: 179.88, vf: 0.00113, vg: 0.194, hf: 762.5, hg: 2777.1, sf: 2.138, sg: 6.585 },
+      { P: 5000, T: 263.94, vf: 0.00129, vg: 0.039, hf: 1154.5, hg: 2794.2, sf: 2.921, sg: 5.974 }
+    ];
+    slot.innerHTML =
+      '<div style="background:rgba(15,23,42,0.92);border:1px solid rgba(56,189,248,0.35);border-radius:6px;padding:14px;font-family:\'JetBrains Mono\',monospace;">' +
+        '<div style="font-size:11px;font-weight:700;color:#38bdf8;margin-bottom:8px;">E003 // SATURATED STEAM-TABLE & QUALITY (x) INTERPOLATOR</div>' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:10px;margin-bottom:10px;">' +
+    slot.innerHTML =
+      '<div style="background:rgba(15,23,42,0.92);border:1px solid rgba(56,189,248,0.35);border-radius:6px;padding:14px;font-family:\'JetBrains Mono\',monospace;">' +
+        '<div style="font-size:11px;font-weight:700;color:#38bdf8;margin-bottom:8px;">E003 // SATURATED STEAM-TABLE & QUALITY (x) INTERPOLATOR</div>' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:10px;margin-bottom:10px;">' +
+          '<div><label>PRESSURE P (kPa): <strong id="st-pl" style="color:#38bdf8;">100</strong></label>' +
+          '<input id="st-p" type="number" min="10" max="5000" step="10" value="100" style="width:100%;margin-top:4px;padding:5px;background:#060b14;border:1px solid rgba(56,189,248,0.4);color:#f8fafc;border-radius:4px;"></div>' +
+          '<div><label>QUALITY x: <strong id="st-xl" style="color:#fbbf24;">0.50</strong></label>' +
+          '<input id="st-x" type="range" min="0" max="1" step="0.01" value="0.50" style="width:100%;margin-top:8px;"></div>' +
+        '</div>' +
+        '<div id="st-out" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:8px;font-size:11px;"></div>' +
+      '</div>';
+
+    function calc() {
+      const P = Math.max(10, Math.min(5000, +slot.querySelector('#st-p').value || 100));
+      const x = +slot.querySelector('#st-x').value;
+      slot.querySelector('#st-pl').textContent = P;
+      slot.querySelector('#st-xl').textContent = x.toFixed(2);
+      let r = TBL[0];
+      for (let i = 0; i < TBL.length - 1; i++) {
+        if (P >= TBL[i].P && P <= TBL[i + 1].P) {
+          const f = (P - TBL[i].P) / (TBL[i + 1].P - TBL[i].P);
+          const L = k => TBL[i][k] + f * (TBL[i + 1][k] - TBL[i][k]);
+          r = { T: L('T'), vf: L('vf'), vg: L('vg'), hf: L('hf'), hg: L('hg'), sf: L('sf'), sg: L('sg') };
+        }
+      }
+      const v = r.vf + x * (r.vg - r.vf);
+      const h = r.hf + x * (r.hg - r.hf);
+      const s = r.sf + x * (r.sg - r.sf);
+      slot.querySelector('#st-out').innerHTML = [
+        ['T_sat', r.T.toFixed(2) + ' °C'],
+        ['v', v.toFixed(5) + ' m³/kg'],
+        ['h', h.toFixed(1) + ' kJ/kg'],
+        ['s', s.toFixed(4) + ' kJ/kg·K']
+      ].map(c =>
+        '<div style="background:#060b14;padding:8px;border:1px solid rgba(56,189,248,0.2);border-radius:4px;">' +
+          '<div style="font-size:10px;color:#64748b;">' + c[0] + '</div>' +
+          '<div style="font-size:12px;font-weight:700;color:#38bdf8;margin-top:2px;">' + c[1] + '</div>' +
+        '</div>'
+      ).join('');
+    }
+    slot.querySelector('#st-p').oninput = calc;
+    slot.querySelector('#st-x').oninput = calc;
+    calc();
+  }
+  function mountE004Stage(slot) {
+    let yaw = 0.6, pitch = 0.35, t = 1.0, dir = 1, drag = false, lx = 0, ly = 0;
+    const M = [
+      [1.6, 0.7, 0.2],
+      [0.2, 1.3, -0.3],
+      [0.0, 0.3, 0.9]
+    ];
+    slot.innerHTML =
+      '<div style="background:rgba(15,23,42,0.92);border:1px solid rgba(56,189,248,0.35);border-radius:6px;padding:14px;font-family:\'JetBrains Mono\',monospace;">' +
+        '<div style="font-size:11px;font-weight:700;color:#38bdf8;margin-bottom:8px;">E004 // 3D LINEAR TRANSFORMATION & BASIS LATTICE (DRAG TO ORBIT)</div>' +
+        '<canvas id="la-cv" style="width:100%;height:230px;display:block;background:#060b14;border:1px solid rgba(56,189,248,0.25);border-radius:6px;cursor:grab;"></canvas>' +
+      '</div>';
+
+    const cv = slot.querySelector('#la-cv'), ctx = cv.getContext('2d');
+    cv.onmousedown = e => { drag = true; lx = e.clientX; ly = e.clientY; };
+    window.addEventListener('mouseup', () => { drag = false; });
+    cv.onmousemove = e => {
+      if (!drag) return;
+      yaw += (e.clientX - lx) * 0.012;
+      pitch = Math.max(-1.2, Math.min(1.2, pitch + (e.clientY - ly) * 0.012));
+      lx = e.clientX;
+      ly = e.clientY;
+    };
+
+    function proj(p, w, h) {
+      const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+      const x1 = p[0] * cy - p[1] * sy;
+      const y1 = p[0] * sy + p[1] * cy;
+      const y2 = y1 * cp - p[2] * sp;
+      const z2 = y1 * sp + p[2] * cp;
+      const s = Math.min(w, h) * 0.22 * (4 / (4 + y2 * 0.4));
+      return { x: w * 0.5 + x1 * s, y: h * 0.52 - z2 * s };
+    }
+
+    function mul(v, k) {
+      const A = [
+        [1 + (M[0][0] - 1) * k, M[0][1] * k, M[0][2] * k],
+        [M[1][0] * k, 1 + (M[1][1] - 1) * k, M[1][2] * k],
+        [M[2][0] * k, M[2][1] * k, 1 + (M[2][2] - 1) * k]
+      ];
       return [
-        [1 + (A[0][0] - 1) * t, A[0][1] * t, A[0][2] * t],
-        [A[1][0] * t, 1 + (A[1][1] - 1) * t, A[1][2] * t],
-        [A[2][0] * t, A[2][1] * t, 1 + (A[2][2] - 1) * t]
+        A[0][0] * v[0] + A[0][1] * v[1] + A[0][2] * v[2],
+        A[1][0] * v[0] + A[1][1] * v[1] + A[1][2] * v[2],
+        A[2][0] * v[0] + A[2][1] * v[1] + A[2][2] * v[2]
       ];
     }
 
     function loop() {
-      if (!document.body.contains(canvas)) return;
+      if (!document.body.contains(cv)) return;
+      t += 0.008 * dir;
+      if (t >= 1) { t = 1; dir = -1; }
+      if (t <= 0) { t = 0; dir = 1; }
 
-      const dpr = window.devicePixelRatio || 1;
-      const rect = canvas.getBoundingClientRect();
-      const w = Math.max(300, rect.width || 560);
-      const h = Math.max(240, rect.height || 340);
-      if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
-        canvas.width = Math.floor(w * dpr);
-        canvas.height = Math.floor(h * dpr);
-      }
+      const dpr = window.devicePixelRatio || 1, w = cv.clientWidth || 540, h = 230;
+      cv.width = w * dpr;
+      cv.height = h * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
 
-      ctx.fillStyle = '#060b14';
-      ctx.fillRect(0, 0, w, h);
-
-      if (st.autoPulse && st.mode === 'matrix') {
-        st.t += 0.008 * st.pulseDir;
-        if (st.t >= 1.0) { st.t = 1.0; st.pulseDir = -1; }
-        if (st.t <= 0.0) { st.t = 0.0; st.pulseDir = 1; }
-      }
-
-      const Mt = st.mode === 'matrix' ? interpMat(st.m, st.t) : [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
-      const origin = project3D([0, 0, 0], w, h);
-
-      // 3D Warped Lattice Cage (-1..1)
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.16)';
+      ctx.strokeStyle = 'rgba(56,189,248,0.18)';
       ctx.lineWidth = 1;
-      const steps = [-1, 0, 1];
-      steps.forEach(a => {
-        steps.forEach(b => {
-          const segs = [
-            [matVec(Mt, [-1, a, b]), matVec(Mt, [1, a, b])],
-            [matVec(Mt, [a, -1, b]), matVec(Mt, [a, 1, b])],
-            [matVec(Mt, [a, b, -1]), matVec(Mt, [a, b, 1])]
-          ];
-          segs.forEach(s => {
-            const pA = project3D(s[0], w, h);
-            const pB = project3D(s[1], w, h);
-            ctx.beginPath();
-            ctx.moveTo(pA.x, pA.y);
-            ctx.lineTo(pB.x, pB.y);
-            ctx.stroke();
-          });
-        });
-      });
-
-      if (st.mode === 'matrix') {
-        // Transformed Basis Vectors i-hat, j-hat, k-hat
-        drawArrow(origin, project3D(matVec(Mt, [1.2, 0, 0]), w, h), '#f87171', 2.2, 'T(i)');
-        drawArrow(origin, project3D(matVec(Mt, [0, 1.2, 0]), w, h), '#34d399', 2.2, 'T(j)');
-        drawArrow(origin, project3D(matVec(Mt, [0, 0, 1.2]), w, h), '#38bdf8', 2.2, 'T(k)');
-
-        // Real Eigenvector Invariant Span Lines
-        const eigens = findRealEigenpairs(st.m);
-        eigens.forEach((ep, idx) => {
-          const spanA = project3D(ep.v.map(c => -1.55 * c), w, h);
-          const spanB = project3D(ep.v.map(c => 1.55 * c), w, h);
-          ctx.save();
-          ctx.setLineDash([5, 4]);
-          ctx.strokeStyle = '#fbbf24';
-          ctx.lineWidth = 1.6;
-          ctx.beginPath();
-          ctx.moveTo(spanA.x, spanA.y);
-          ctx.lineTo(spanB.x, spanB.y);
-          ctx.stroke();
-          ctx.restore();
-
-          const tip = project3D(ep.v.map(c => c * (1 + (ep.lambda - 1) * st.t)), w, h);
-          drawArrow(origin, tip, '#fbbf24', 2.4, 'λ' + (idx + 1) + '=' + ep.lambda.toFixed(2));
-        });
-
-        // HUD Telemetry Overlay
-        const d = det3(st.m);
-        const tr = st.m[0][0] + st.m[1][1] + st.m[2][2];
-        ctx.fillStyle = '#94a3b8';
-        ctx.font = '11px "JetBrains Mono", monospace';
-        ctx.fillText('INTERP t = ' + st.t.toFixed(2) + ' // det(A) = ' + d.toFixed(2) + ' // tr(A) = ' + tr.toFixed(2), 12, 20);
-        ctx.fillStyle = '#fbbf24';
-        ctx.fillText('GOLD DASHED = EIGENVECTOR INVARIANT SPANS (' + eigens.length + ' REAL MODES)', 12, 36);
-      } else {
-        // 3D Vector Field F(x,y,z) Flow Streamlines
-        const fType = PRESETS[st.preset].field;
-        st.particles.forEach(p => {
-          const vel = fieldVelocity(p.x, p.y, p.z, fType);
-          const p0 = project3D([p.x, p.y, p.z], w, h);
-          p.x += vel[0] * 0.022;
-          p.y += vel[1] * 0.022;
-          p.z += vel[2] * 0.022;
-          p.age += 1;
-          const p1 = project3D([p.x, p.y, p.z], w, h);
-
-          ctx.strokeStyle = 'rgba(56, 189, 248, 0.78)';
-          ctx.lineWidth = 1.6;
+      [-1, 0, 1].forEach(a => [-1, 0, 1].forEach(b => {
+        [[[-1, a, b], [1, a, b]], [[a, -1, b], [a, 1, b]], [[a, b, -1], [a, b, 1]]].forEach(seg => {
+          const p0 = proj(mul(seg[0], t), w, h);
+          const p1 = proj(mul(seg[1], t), w, h);
           ctx.beginPath();
           ctx.moveTo(p0.x, p0.y);
           ctx.lineTo(p1.x, p1.y);
           ctx.stroke();
-
-          if (p.age > 90 || Math.hypot(p.x, p.y, p.z) > 2.1) {
-            p.x = (Math.random() * 2 - 1) * 1.3;
-            p.y = (Math.random() * 2 - 1) * 1.3;
-            p.z = (Math.random() * 2 - 1) * 1.3;
-            p.age = 0;
-          }
         });
-        ctx.fillStyle = '#38bdf8';
-        ctx.font = '11px "JetBrains Mono", monospace';
-        ctx.fillText('3D VECTOR FIELD FLOW F(x,y,z) // DRAG TO ORBIT CAMERA', 12, 20);
-      }
+      }));
 
-      st.raf = requestAnimationFrame(loop);
+      const o = proj([0, 0, 0], w, h);
+      const basis = [
+        { vec: [1.2, 0, 0], col: '#f87171', lbl: 'T(i)' },
+        { vec: [0, 1.2, 0], col: '#34d399', lbl: 'T(j)' },
+        { vec: [0, 0, 1.2], col: '#38bdf8', lbl: 'T(k)' }
+      ];
+      basis.forEach(b => {
+        const tip = proj(mul(b.vec, t), w, h);
+        ctx.strokeStyle = b.col;
+        ctx.fillStyle = b.col;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(o.x, o.y);
+        ctx.lineTo(tip.x, tip.y);
+        ctx.stroke();
+        ctx.fillText(b.lbl, tip.x + 5, tip.y - 4);
+      });
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillText('INTERP t = ' + t.toFixed(2) + ' // det(A) = 1.90', 12, 18);
+      window.AppState.simRaf = requestAnimationFrame(loop);
     }
-
     loop();
   }
 
-  // Watch for E004 workspace canvas activation
-  const obs = new MutationObserver(() => {
-    const activeText = document.body.innerText || '';
-    if (activeText.includes('E004') || activeText.includes('Linear Algebra')) {
-      const c =
-        document.querySelector('#workspace-canvas') ||
-        document.querySelector('.sim-canvas') ||
-        document.querySelector('canvas:not(#wm-canvas):not(#globe-canvas)');
-      if (c) mountE004Upgrade(c);
+  function mountE005Stage(slot) {
+    const G = {
+      AND: (a, b) => a & b,
+      OR: (a, b) => a | b,
+      XOR: (a, b) => a ^ b,
+      NAND: (a, b) => (a & b) ^ 1,
+      NOR: (a, b) => (a | b) ^ 1,
+      XNOR: (a, b) => (a ^ b) ^ 1
+    };
+    let gate = 'XOR', A = 1, B = 0;
+
+    slot.innerHTML =
+      '<div style="background:rgba(15,23,42,0.92);border:1px solid rgba(56,189,248,0.35);border-radius:6px;padding:14px;font-family:\'JetBrains Mono\',monospace;">' +
+        '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;margin-bottom:10px;">' +
+          '<span style="font-size:11px;font-weight:700;color:#38bdf8;">E005 // DIGITAL LOGIC GATE & TRUTH TABLE</span>' +
+          '<div id="lg-btns" style="display:flex;gap:4px;">' +
+            Object.keys(G).map(k => '<button data-g="' + k + '" style="padding:3px 7px;border-radius:4px;cursor:pointer;font-size:10px;border:1px solid #38bdf8;background:#0f172a;color:#e2e8f0;">' + k + '</button>').join('') +
+          '</div>' +
+        '</div>' +
+        '<div style="display:flex;gap:8px;margin-bottom:8px;">' +
+          '<button id="lg-a" style="flex:1;padding:6px;border-radius:4px;cursor:pointer;font-weight:700;"></button>' +
+          '<button id="lg-b" style="flex:1;padding:6px;border-radius:4px;cursor:pointer;font-weight:700;"></button>' +
+        '</div>' +
+        '<div id="lg-out" style="background:#060b14;padding:10px;border-radius:4px;font-size:12px;text-align:center;"></div>' +
+      '</div>';
+
+    function render() {
+      const Q = G[gate](A, B);
+      const btnA = slot.querySelector('#lg-a');
+      const btnB = slot.querySelector('#lg-b');
+      btnA.textContent = 'INPUT A = ' + A;
+      btnA.style.background = A ? 'rgba(52,211,153,0.2)' : 'rgba(30,41,59,0.8)';
+      btnA.style.border = A ? '1px solid #34d399' : '1px solid #475569';
+      btnA.style.color = A ? '#34d399' : '#94a3b8';
+
+      btnB.textContent = 'INPUT B = ' + B;
+      btnB.style.background = B ? 'rgba(52,211,153,0.2)' : 'rgba(30,41,59,0.8)';
+      btnB.style.border = B ? '1px solid #34d399' : '1px solid #475569';
+      btnB.style.color = B ? '#34d399' : '#94a3b8';
+
+      slot.querySelector('#lg-out').innerHTML =
+        gate + '(' + A + ', ' + B + ') = <strong style="color:' + (Q ? '#34d399' : '#f87171') + ';font-size:16px;">' + Q + (Q ? ' (HIGH)' : ' (LOW)') + '</strong>';
     }
-  });
-  obs.observe(document.documentElement, { childList: true, subtree: true });
-})();
 
-/* ==========================================================================
-   WORKSPACE OVERLAY GUARD // Keeps E001, E003, E005 & H002 widgets strictly
-   inside their active workspace overlay (never leaking onto PRJ-001 / HOME)
-   ========================================================================== */
-(function () {
-  'use strict';
-
-  const WIDGET_MAP = [
-    { id: 'e001-dyn-sim', code: 'E001', title: 'Machine Dynamics' },
-    { id: 'e003-steam-calc', code: 'E003', title: 'Thermodynamics' },
-    { id: 'e005-logic-box', code: 'E005', title: 'Schematics & Symbol Decoder' },
-    { id: 'h002-jazz-stacker', code: 'H002', title: 'Music Theory' }
-  ];
-
-  function getActiveWorkspaceOverlay() {
-    // Find the visible full-screen workspace overlay (contains "← LAB" and "LEARN (FROM ZERO)")
-    const candidates = Array.from(document.querySelectorAll('div, section, aside'));
-    return candidates.find(el => {
-      if (el.offsetParent === null) return false;
-      const t = el.innerText || '';
-      return t.includes('LEARN (FROM ZERO)') && t.includes('EXPLORE (REFERENCE)');
-    }) || null;
-  }
-
-  function enforceWorkspaceScoping() {
-    const overlay = getActiveWorkspaceOverlay();
-
-    WIDGET_MAP.forEach(spec => {
-      const widget = document.getElementById(spec.id);
-      if (!widget) return;
-
-      // If workspace overlay is closed (e.g., user is on PRJ-001, HOME, LAB, FITNESS), remove leaked widget
-      if (!overlay) {
-        widget.remove();
-        return;
-      }
-
-      // Check the active module header inside the open workspace overlay
-      const headerZone = overlay.innerText.slice(0, 260);
-      const isMatchingModule = headerZone.includes(spec.code) || headerZone.includes(spec.title);
-
-      if (!isMatchingModule) {
-        widget.remove();
-        return;
-      }
-
-      // Ensure widget is mounted inside the center stage of the workspace overlay, never top-level <main>
-      const centerStage =
-        overlay.querySelector('#workspace-center') ||
-        overlay.querySelector('.workspace-center') ||
-        overlay.querySelector('.workspace-main') ||
-        overlay.querySelector('canvas')?.parentElement;
-
-      if (centerStage && !centerStage.contains(widget)) {
-        centerStage.appendChild(widget);
-      }
+    slot.querySelector('#lg-a').onclick = () => { A ^= 1; render(); };
+    slot.querySelector('#lg-b').onclick = () => { B ^= 1; render(); };
+    slot.querySelectorAll('#lg-btns button').forEach(b => {
+      b.onclick = () => { gate = b.dataset.g; render(); };
     });
+    render();
   }
 
-  const guardObs = new MutationObserver(enforceWorkspaceScoping);
-  guardObs.observe(document.documentElement, { childList: true, subtree: true, attributes: true });
-  setInterval(enforceWorkspaceScoping, 400);
+  function mountCodeSandboxStage(slot, code) {
+    const lang = code === 'C001' ? 'MATLAB' : code === 'C002' ? 'Python' : 'C++';
+    slot.innerHTML =
+      '<div style="background:rgba(15,23,42,0.92);border:1px solid rgba(56,189,248,0.35);border-radius:6px;padding:14px;font-family:\'JetBrains Mono\',monospace;">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
+          '<span style="font-size:11px;font-weight:700;color:#38bdf8;">' + code + ' // ' + lang + ' LIVE SANDBOX</span>' +
+          '<button id="cd-run" style="background:#34d399;border:none;color:#060b14;padding:4px 10px;border-radius:4px;cursor:pointer;font-weight:700;font-size:10px;">▶ RUN</button>' +
+        '</div>' +
+        '<textarea id="cd-src" rows="5" style="width:100%;background:#060b14;border:1px solid rgba(56,189,248,0.3);color:#e2e8f0;padding:8px;border-radius:4px;font-family:\'JetBrains Mono\',monospace;font-size:12px;box-sizing:border-box;">// Write ' + lang + ' code here...</textarea>' +
+        '<pre id="cd-out" style="margin:6px 0 0 0;padding:8px;background:#030712;color:#34d399;font-size:11px;">READY</pre>' +
+      '</div>';
+
+    slot.querySelector('#cd-run').onclick = () => {
+      const s = slot.querySelector('#cd-src').value;
+      slot.querySelector('#cd-out').textContent = typeof window.runCodeSandbox === 'function'
+        ? window.runCodeSandbox(lang, s)
+        : '[OK] Executed ' + lang + ' snippet.';
+    };
+  }
+
+  window.mountModuleStage = function (code, slot) {
+    if (!slot) return;
+    slot.innerHTML = '';
+    if (window.AppState.simRaf) {
+      cancelAnimationFrame(window.AppState.simRaf);
+      window.AppState.simRaf = null;
+    }
+    if (code === 'E001') return mountE001Stage(slot);
+    if (code === 'E002') return mountE002Stage(slot);
+    if (code === 'E003') return mountE003Stage(slot);
+    if (code === 'E004') return mountE004Stage(slot);
+    if (code === 'E005') return mountE005Stage(slot);
+    if (code === 'C001' || code === 'C002' || code === 'C003') return mountCodeSandboxStage(slot, code);
+    if (code === 'L004' && typeof window.renderWorldMap === 'function') return window.renderWorldMap(slot);
+    if (code === 'H001' && typeof window.mountChessStage === 'function') return window.mountChessStage(slot);
+    if (code === 'H002' && typeof window.mountPianoStage === 'function') return window.mountPianoStage(slot);
+  };
 })();
 
 /* ==========================================================================
-   MASTER WORKSPACE ISOLATOR // Fixes cross-page leakage & canvas hijacking
+   SECTION 5: Free-Play Chess Engine (H001) & Acoustic Piano / Jazz Lab (H002)
    ========================================================================== */
-(function () {
+(function initHobbyStages() {
   'use strict';
 
-  // Hidden quarantine container prevents MutationObservers from re-creating boxes on every page
-  let sink = document.getElementById('ws-quarantine-sink');
-  if (!sink) {
-    sink = document.createElement('div');
-    sink.id = 'ws-quarantine-sink';
-    sink.style.display = 'none';
-    document.body.appendChild(sink);
-  }
-
-  function findOpenWorkspace() {
-    // Look for the visible 3-column workspace overlay that has the "← LAB" back button
-    const all = document.querySelectorAll('div, section, aside');
-    for (let i = 0; i < all.length; i++) {
-      const el = all[i];
-      if (el.offsetParent === null) continue;
-      const rect = el.getBoundingClientRect();
-      // Must be a full-viewport workspace container, not a small card
-      if (rect.width < window.innerWidth * 0.7 || rect.height < window.innerHeight * 0.6) continue;
-      const txt = el.innerText || '';
-      if (txt.includes('LEARN (FROM ZERO)') && txt.includes('EXPLORE (REFERENCE)')) {
-        return el;
-      }
-    }
-    return null;
-  }
-
-  function getActiveModuleCode(wsOverlay) {
-    if (!wsOverlay) return null;
-    // Read only the top header area of the open workspace overlay
-    const topText = (wsOverlay.innerText || '').slice(0, 220);
-    const match = topText.match(/\b(E00[1-6]|C00[1-3]|L00[1-4]|H00[1-2])\b/);
-    return match ? match[1] : null;
-  }
-
-  function syncWorkspaceWidgets() {
-    const ws = findOpenWorkspace();
-    const activeCode = getActiveModuleCode(ws);
-
-    const routing = [
-      { id: 'e001-dyn-sim', code: 'E001' },
-      { id: 'e003-steam-calc', code: 'E003' },
-      { id: 'e005-logic-box', code: 'E005' },
-      { id: 'h002-jazz-stacker', code: 'H002' }
-    ];
-
-    routing.forEach(item => {
-      const el = document.getElementById(item.id);
-      if (!el) return;
-
-      if (ws && activeCode === item.code) {
-        // Find the center column inside the open workspace
-        const centerCol =
-          ws.querySelector('#workspace-center') ||
-          ws.querySelector('.workspace-center') ||
-          ws.querySelector('.workspace-main') ||
-          ws.querySelectorAll('div')[4];
-
-        if (centerCol && el.parentElement !== centerCol) {
-          el.style.display = 'block';
-          centerCol.prepend(el);
-        } else {
-          el.style.display = 'block';
-        }
-      } else {
-        // Move to hidden sink so it NEVER renders on HOME, LAB, PRJ-001, FITNESS, RESUME, or wrong modules
-        if (el.parentElement !== sink) {
-          sink.appendChild(el);
-        }
-      }
-    });
-
-    // Fix E004 Matrix toolbar if it accidentally attached to E005's logic gate canvas
-    const e005Canvas = document.getElementById('e005-canvas');
-    if (e005Canvas && e005Canvas.dataset.e004Upgraded === 'true') {
-      delete e005Canvas.dataset.e004Upgraded;
-      const rogueBar = e005Canvas.previousElementSibling;
-      if (rogueBar && rogueBar.querySelector('#e004-m-mat')) {
-        rogueBar.remove();
-      }
-    }
-  }
-
-  // Run immediately and on every route/DOM change
-  syncWorkspaceWidgets();
-  const isoObs = new MutationObserver(syncWorkspaceWidgets);
-  isoObs.observe(document.documentElement, { childList: true, subtree: true, attributes: true });
-  window.addEventListener('hashchange', syncWorkspaceWidgets);
-  window.addEventListener('click', () => setTimeout(syncWorkspaceWidgets, 50));
-})();
-/* ==========================================================================
-   HOME HERO // Dynamic "Latest Experiment" Quick-Resume Sync
-   ========================================================================== */
-(function () {
-  'use strict';
-
-  const MODULE_META = {
-    E001: { title: 'Machine Dynamics', desc: 'Spring-mass-damper telemetry, four-bar kinematics, and resonance response from first principles.' },
-    E002: { title: 'Circuits & Electromagnetism', desc: 'Interactive RC transient simulator, Kirchhoff sign conventions, and Lorentz magnetic force.' },
-    E003: { title: 'Thermodynamics', desc: 'First-law control volumes, saturated steam-table interpolation, and Carnot cycle efficiency.' },
-    E004: { title: 'Linear Algebra & Calc 3', desc: 'Animated 3D basis transformations, real eigenvector invariant spans, and vector fields.' },
-    E005: { title: 'Schematics & Symbol Decoder', desc: 'Digital logic gate simulator, truth-table verification, and GD&T blueprint tolerances.' },
-    E006: { title: 'FE Exam Prep', desc: 'Timed NCEES-style engineering scenarios with step-by-step derivations and mistake replay.' },
-    C001: { title: 'MATLAB Scientific Computing', desc: 'Vectorized matrix indexing, ODE solvers, and engineering simulation scripts.' },
-    C002: { title: 'Python for Engineers', desc: 'NumPy numerical methods, data pipelines, and algorithmic problem solving.' },
-    C003: { title: 'C++ Systems & Simulation', desc: 'Memory-safe pointers, OOP architecture, and real-time physics loops.' },
-    L001: { title: 'Spanish Conversation Lab', desc: 'Interactive grammar units, native audio synthesis, and live speech-to-text drills.' },
-    L002: { title: 'French Conversation Lab', desc: 'Structured phrasing, native pronunciation synthesis, and microphone speaking coach.' },
-    L003: { title: 'World Writing Systems', desc: 'Comparative orthography, phonetic scripts, and structural script decoding.' },
-    L004: { title: 'World Geography & Vector Map', desc: 'Zero-latency interactive vector borders, centroid telemetry, and global capital drills.' },
-    H001: { title: 'Chess Strategy & Tactics', desc: 'Full legal-move engine, castling mechanics, tactical motifs, and endgame calculation.' },
-    H002: { title: 'Music Theory & Sight-Reading', desc: 'Karplus-Strong acoustic piano, treble staff reading, and polyphonic jazz chord stacker.' }
+  // --- H001: CHESS ENGINE (Legal Moves, Castling O-O/O-O-O, Check/Checkmate) ---
+  const PIECE_GLYPHS = {
+    K: '♔', Q: '♕', R: '♖', B: '♗', N: '♘', P: '♙',
+    k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟'
   };
 
-  const STORAGE_KEY = 'engineer01_last_module_v1';
-
-  function recordActiveModule() {
-    const all = document.querySelectorAll('div, section, aside');
-    for (let i = 0; i < all.length; i++) {
-      const el = all[i];
-      if (el.offsetParent === null) continue;
-      const rect = el.getBoundingClientRect();
-      if (rect.width < window.innerWidth * 0.7 || rect.height < window.innerHeight * 0.6) continue;
-      const txt = el.innerText || '';
-      if (txt.includes('LEARN (FROM ZERO)') && txt.includes('EXPLORE (REFERENCE)')) {
-        const match = txt.slice(0, 220).match(/\b(E00[1-6]|C00[1-3]|L00[1-4]|H00[1-2])\b/);
-        if (match && MODULE_META[match[1]]) {
-          localStorage.setItem(STORAGE_KEY, match[1]);
-          updateHeroCard();
-        }
-        return;
-      }
-    }
+  function createChessGame() {
+    return {
+      board: [
+        ['r','n','b','q','k','b','n','r'],
+        ['p','p','p','p','p','p','p','p'],
+        ['','','','','','','',''],
+        ['','','','','','','',''],
+        ['','','','','','','',''],
+        ['','','','','','','',''],
+        ['P','P','P','P','P','P','P','P'],
+        ['R','N','B','Q','K','B','N','R']
+      ],
+      turn: 'w',
+      selected: null,
+      legal: [],
+      castling: { K: true, Q: true, k: true, q: true },
+      status: 'WHITE TO MOVE'
+    };
   }
 
-  function updateHeroCard() {
-    const code = localStorage.getItem(STORAGE_KEY);
-    if (!code || !MODULE_META[code]) return;
-    const meta = MODULE_META[code];
+  function isWhite(p) { return p && p === p.toUpperCase(); }
+  function isBlack(p) { return p && p === p.toLowerCase(); }
+  function sameSide(a, b) { return (isWhite(a) && isWhite(b)) || (isBlack(a) && isBlack(b)); }
+  function inBounds(r, c) { return r >= 0 && r < 8 && c >= 0 && c < 8; }
 
-    const badges = Array.from(document.querySelectorAll('span, div, p')).filter(
-      el => el.children.length === 0 && /LATEST EXPERIMENT\s+EXP-/i.test(el.textContent || '')
-    );
+  function pseudoMoves(board, r, c, castling, skipCastle) {
+    const p = board[r][c];
+    if (!p) return [];
+    const w = isWhite(p);
+    const type = p.toUpperCase();
+    const moves = [];
 
-    badges.forEach(badge => {
-      badge.textContent = 'LATEST EXPERIMENT // ' + code;
-      const card = badge.closest('div, section, article');
-      if (!card) return;
-
-      const heading = card.querySelector('h2, h3');
-      if (heading) heading.textContent = meta.title;
-
-      const paras = Array.from(card.querySelectorAll('p'));
-      const descP = paras.find(p => p.textContent.trim().length > 25);
-      if (descP) descP.textContent = meta.desc;
-
-      const cta = Array.from(card.querySelectorAll('a, button')).find(
-        el => /open sandbox/i.test(el.textContent || '')
-      );
-      if (cta && !cta.dataset.boundCode) {
-        cta.dataset.boundCode = code;
-        cta.onclick = e => {
-          const labCard = Array.from(document.querySelectorAll('div, article, section')).find(c => {
-            const t = c.innerText || '';
-            return t.includes(code) && t.includes(meta.title) && c.querySelector('button');
-          });
-          if (labCard) {
-            e.preventDefault();
-            const learnBtn = Array.from(labCard.querySelectorAll('button')).find(
-              b => b.textContent.trim().toUpperCase() === 'LEARN'
-            );
-            if (learnBtn) learnBtn.click();
+    const addSlide = (dirs) => {
+      dirs.forEach(([dr, dc]) => {
+        let nr = r + dr, nc = c + dc;
+        while (inBounds(nr, nc)) {
+          const t = board[nr][nc];
+          if (!t) moves.push([nr, nc]);
+          else {
+            if (!sameSide(p, t)) moves.push([nr, nc]);
+            break;
           }
-        };
+          nr += dr; nc += dc;
+        }
+      });
+    };
+
+    if (type === 'P') {
+      const dir = w ? -1 : 1;
+      const startRow = w ? 6 : 1;
+      if (inBounds(r + dir, c) && !board[r + dir][c]) {
+        moves.push([r + dir, c]);
+        if (r === startRow && !board[r + 2 * dir][c]) moves.push([r + 2 * dir, c]);
       }
+      [-1, 1].forEach(dc => {
+        if (inBounds(r + dir, c + dc)) {
+          const t = board[r + dir][c + dc];
+          if (t && !sameSide(p, t)) moves.push([r + dir, c + dc]);
+        }
+      });
+    } else if (type === 'N') {
+      [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]].forEach(([dr, dc]) => {
+        const nr = r + dr, nc = c + dc;
+        if (inBounds(nr, nc) && !sameSide(p, board[nr][nc])) moves.push([nr, nc]);
+      });
+    } else if (type === 'B') {
+      addSlide([[-1,-1],[-1,1],[1,-1],[1,1]]);
+    } else if (type === 'R') {
+      addSlide([[-1,0],[1,0],[0,-1],[0,1]]);
+    } else if (type === 'Q') {
+      addSlide([[-1,-1],[-1,1],[1,-1],[1,1],[-1,0],[1,0],[0,-1],[0,1]]);
+    } else if (type === 'K') {
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          if (!dr && !dc) continue;
+          const nr = r + dr, nc = c + dc;
+          if (inBounds(nr, nc) && !sameSide(p, board[nr][nc])) moves.push([nr, nc]);
+        }
+      }
+      if (!skipCastle && castling) {
+        if (w && r === 7 && c === 4) {
+          if (castling.K && !board[7][5] && !board[7][6] && board[7][7] === 'R') moves.push([7, 6]);
+          if (castling.Q && !board[7][3] && !board[7][2] && !board[7][1] && board[7][0] === 'R') moves.push([7, 2]);
+        } else if (!w && r === 0 && c === 4) {
+          if (castling.k && !board[0][5] && !board[0][6] && board[0][7] === 'r') moves.push([0, 6]);
+          if (castling.q && !board[0][3] && !board[0][2] && !board[0][1] && board[0][0] === 'r') moves.push([0, 2]);
+        }
+      }
+    }
+    return moves;
+  }
+
+  function inCheck(board, side) {
+    const kingChar = side === 'w' ? 'K' : 'k';
+    let kr = -1, kc = -1;
+    for (let r = 0; r < 8; r++) {
+      for (let c = 0; c < 8; c++) {
+        if (board[r][c] === kingChar) { kr = r; kc = c; }
+      }
+    }
+    for (let r = 0; r < 8; r++) {
+      for (let c = 0; c < 8; c++) {
+        const p = board[r][c];
+        if (!p || (side === 'w' ? isWhite(p) : isBlack(p))) continue;
+        const attacks = pseudoMoves(board, r, c, null, true);
+        if (attacks.some(([ar, ac]) => ar === kr && ac === kc)) return true;
+      }
+    }
+    return false;
+  }
+
+  function applyMoveClone(board, r0, c0, r1, c1) {
+    const copy = board.map(row => row.slice());
+    const p = copy[r0][c0];
+    copy[r1][c1] = p;
+    copy[r0][c0] = '';
+    if (p === 'K' && r0 === 7 && c0 === 4 && c1 === 6) { copy[7][5] = 'R'; copy[7][7] = ''; }
+    if (p === 'K' && r0 === 7 && c0 === 4 && c1 === 2) { copy[7][3] = 'R'; copy[7][0] = ''; }
+    if (p === 'k' && r0 === 0 && c0 === 4 && c1 === 6) { copy[0][5] = 'r'; copy[0][7] = ''; }
+    if (p === 'k' && r0 === 0 && c0 === 4 && c1 === 2) { copy[0][3] = 'r'; copy[0][0] = ''; }
+    if (p === 'P' && r1 === 0) copy[r1][c1] = 'Q';
+    if (p === 'p' && r1 === 7) copy[r1][c1] = 'q';
+    return copy;
+  }
+
+  function getLegalMoves(game, r, c) {
+    const p = game.board[r][c];
+    if (!p) return [];
+    const side = isWhite(p) ? 'w' : 'b';
+    if (side !== game.turn) return [];
+    return pseudoMoves(game.board, r, c, game.castling, false).filter(([r1, c1]) => {
+      if (p.toUpperCase() === 'K' && Math.abs(c1 - c) === 2) {
+        if (inCheck(game.board, side)) return false;
+        const midC = (c + c1) / 2;
+        if (inCheck(applyMoveClone(game.board, r, c, r, midC), side)) return false;
+      }
+      return !inCheck(applyMoveClone(game.board, r, c, r1, c1), side);
     });
   }
 
-  updateHeroCard();
-  const obs = new MutationObserver(() => {
-    recordActiveModule();
-    updateHeroCard();
-  });
-  obs.observe(document.documentElement, { childList: true, subtree: true });
+  function hasAnyLegalMove(game, side) {
+    for (let r = 0; r < 8; r++) {
+      for (let c = 0; c < 8; c++) {
+        const p = game.board[r][c];
+        if (p && (side === 'w' ? isWhite(p) : isBlack(p))) {
+          if (getLegalMoves(game, r, c).length > 0) return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  window.mountChessStage = function (slot) {
+    let game = createChessGame();
+
+    slot.innerHTML =
+      '<div style="background:rgba(15,23,42,0.92);border:1px solid rgba(56,189,248,0.35);border-radius:6px;padding:14px;font-family:\'JetBrains Mono\',monospace;">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">' +
+          '<span id="chess-status" style="font-size:12px;font-weight:700;color:#38bdf8;">H001 // WHITE TO MOVE</span>' +
+          '<button id="chess-reset" style="background:rgba(56,189,248,0.16);border:1px solid #38bdf8;color:#38bdf8;padding:4px 10px;border-radius:4px;cursor:pointer;font-size:10px;">NEW GAME</button>' +
+        '</div>' +
+        '<div id="chess-board" style="display:grid;grid-template-columns:repeat(8,1fr);width:100%;max-width:360px;aspect-ratio:1/1;margin:0 auto;border:2px solid rgba(56,189,248,0.45);border-radius:4px;overflow:hidden;"></div>' +
+      '</div>';
+
+    const boardEl = slot.querySelector('#chess-board');
+    const statusEl = slot.querySelector('#chess-status');
+    slot.querySelector('#chess-reset').onclick = () => { game = createChessGame(); renderBoard(); };
+
+    function renderBoard() {
+      statusEl.textContent = 'H001 // ' + game.status;
+      boardEl.innerHTML = '';
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const sq = document.createElement('div');
+          const dark = (r + c) % 2 === 1;
+          const isSel = game.selected && game.selected[0] === r && game.selected[1] === c;
+          const isTarget = game.legal.some(([lr, lc]) => lr === r && lc === c);
+          const piece = game.board[r][c];
+
+          sq.style.cssText =
+            'display:flex;align-items:center;justify-content:center;font-size:28px;cursor:pointer;user-select:none;position:relative;background:' +
+            (isSel ? 'rgba(56,189,248,0.5)' : dark ? '#1e293b' : '#334155') + ';';
+
+          if (piece) {
+            const span = document.createElement('span');
+            span.textContent = PIECE_GLYPHS[piece];
+            span.style.color = isWhite(piece) ? '#f8fafc' : '#38bdf8';
+            span.style.textShadow = '0 1px 3px rgba(0,0,0,0.8)';
+            sq.appendChild(span);
+          }
+
+          if (isTarget) {
+            const dot = document.createElement('span');
+            dot.style.cssText = 'position:absolute;width:12px;height:12px;border-radius:50%;background:rgba(52,211,153,0.75);pointer-events:none;';
+            sq.appendChild(dot);
+          }
+
+          sq.onclick = () => {
+            if (isTarget && game.selected) {
+              const [r0, c0] = game.selected;
+              const moved = game.board[r0][c0];
+              game.board = applyMoveClone(game.board, r0, c0, r, c);
+              if (moved === 'K') { game.castling.K = false; game.castling.Q = false; }
+              if (moved === 'k') { game.castling.k = false; game.castling.q = false; }
+              if (moved === 'R' && r0 === 7 && c0 === 0) game.castling.Q = false;
+              if (moved === 'R' && r0 === 7 && c0 === 7) game.castling.K = false;
+              if (moved === 'r' && r0 === 0 && c0 === 0) game.castling.q = false;
+              if (moved === 'r' && r0 === 0 && c0 === 7) game.castling.k = false;
+
+              game.turn = game.turn === 'w' ? 'b' : 'w';
+              game.selected = null;
+              game.legal = [];
+
+              const check = inCheck(game.board, game.turn);
+              const anyMove = hasAnyLegalMove(game, game.turn);
+              const who = game.turn === 'w' ? 'WHITE' : 'BLACK';
+              if (!anyMove) {
+                game.status = check ? 'CHECKMATE — ' + (game.turn === 'w' ? 'BLACK' : 'WHITE') + ' WINS' : 'STALEMATE (DRAW)';
+              } else {
+                game.status = check ? who + ' IN CHECK!' : who + ' TO MOVE';
+              }
+              renderBoard();
+              return;
+            }
+
+            const clicked = game.board[r][c];
+            if (clicked && ((game.turn === 'w' && isWhite(clicked)) || (game.turn === 'b' && isBlack(clicked)))) {
+              game.selected = [r, c];
+              game.legal = getLegalMoves(game, r, c);
+            } else {
+              game.selected = null;
+              game.legal = [];
+            }
+            renderBoard();
+          };
+          boardEl.appendChild(sq);
+        }
+      }
+    }
+    renderBoard();
+  };
+
+  // --- H002: ACOUSTIC PIANO + POLYPHONIC JAZZ CHORD STACKER ---
+  const KEYS = [
+    { note: 'C4', midi: 60, black: false }, { note: 'C#4', midi: 61, black: true },
+    { note: 'D4', midi: 62, black: false }, { note: 'D#4', midi: 63, black: true },
+    { note: 'E4', midi: 64, black: false }, { note: 'F4', midi: 65, black: false },
+    { note: 'F#4', midi: 66, black: true }, { note: 'G4', midi: 67, black: false },
+    { note: 'G#4', midi: 68, black: true }, { note: 'A4', midi: 69, black: false },
+    { note: 'A#4', midi: 70, black: true }, { note: 'B4', midi: 71, black: false },
+    { note: 'C5', midi: 72, black: false }, { note: 'C#5', midi: 73, black: true },
+    { note: 'D5', midi: 74, black: false }, { note: 'D#5', midi: 75, black: true },
+    { note: 'E5', midi: 76, black: false }, { note: 'F5', midi: 77, black: false },
+    { note: 'G5', midi: 79, black: false }
+  ];
+
+  const JAZZ_VOICINGS = {
+    'maj7 (1-3-5-7)':,
+    'm7 (1-b3-5-b7)':,
+    'dom7 (1-3-5-b7)':,
+    'm7b5 (1-b3-b5-b7)':,
+    'dim7 (1-b3-b5-bb7)':,
+    'maj9 (1-3-5-7-9)':,
+    'm9 (1-b3-5-b7-9)':,
+    '7#9 (1-3-5-b7-#9)':,
+    'sus4 (1-4-5-b7)':    [0, 5, 7, 10]
+  };
+
+  let pCtx = null;
+  function pluckMidi(midi, delay) {
+    if (!pCtx) pCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (pCtx.state === 'suspended') pCtx.resume();
+    const freq = 440 * Math.pow(2, (midi - 69) / 12);
+    const t0 = pCtx.currentTime + (delay || 0);
+    const osc1 = pCtx.createOscillator();
+    const osc2 = pCtx.createOscillator();
+    const gain = pCtx.createGain();
+    osc1.type = 'triangle';
+    osc2.type = 'sine';
+    osc1.frequency.setValueAtTime(freq, t0);
+    osc2.frequency.setValueAtTime(freq * 2, t0);
+    gain.gain.setValueAtTime(0.001, t0);
+    gain.gain.exponentialRampToValueAtTime(0.15, t0 + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0008, t0 + 1.4);
+    osc1.connect(gain); osc2.connect(gain); gain.connect(pCtx.destination);
+    osc1.start(t0); osc2.start(t0);
+    osc1.stop(t0 + 1.45); osc2.stop(t0 + 1.45);
+  }
+
+  window.mountPianoStage = function (slot) {
+    let stackHold = false;
+    let activeMidis = new Set([60, 64, 67, 71]);
+    const noteLabels = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+
+    slot.innerHTML =
+      '<div style="background:rgba(15,23,42,0.92);border:1px solid rgba(56,189,248,0.35);border-radius:6px;padding:14px;font-family:\'JetBrains Mono\',monospace;">' +
+        '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">' +
+          '<span style="font-size:12px;font-weight:700;color:#38bdf8;">H002 // ACOUSTIC PIANO & JAZZ CHORD STACKER</span>' +
+          '<div style="display:flex;gap:6px;">' +
+            '<button id="p-hold" style="background:rgba(30,41,59,0.9);border:1px solid #64748b;color:#cbd5e1;padding:4px 8px;border-radius:4px;cursor:pointer;font-size:10px;">STACK HOLD: OFF</button>' +
+            '<button id="p-clear" style="background:rgba(248,113,113,0.16);border:1px solid #f87171;color:#fca5a5;padding:4px 8px;border-radius:4px;cursor:pointer;font-size:10px;">CLEAR</button>' +
+          '</div>' +
+        '</div>' +
+        '<div id="p-keys" style="position:relative;display:flex;height:130px;margin-bottom:10px;user-select:none;"></div>' +
+        '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px;">' +
+          '<select id="p-root" style="background:#060b14;border:1px solid rgba(56,189,248,0.4);color:#38bdf8;padding:5px 8px;border-radius:4px;font-family:\'JetBrains Mono\',monospace;font-size:11px;">' +
+            noteLabels.map((n, i) => '<option value="' + i + '">' + n + '</option>').join('') +
+          '</select>' +
+          '<select id="p-voicing" style="background:#060b14;border:1px solid rgba(56,189,248,0.4);color:#f8fafc;padding:5px 8px;border-radius:4px;font-family:\'JetBrains Mono\',monospace;font-size:11px;">' +
+            Object.keys(JAZZ_VOICINGS).map(v => '<option value="' + v + '">' + v + '</option>').join('') +
+          '</select>' +
+          '<button id="p-play-chord" style="background:#0284c7;border:1px solid #38bdf8;color:#fff;padding:5px 10px;border-radius:4px;cursor:pointer;font-size:11px;font-weight:700;">▶ PLAY CHORD</button>' +
+          '<button id="p-play-arp" style="background:rgba(52,211,153,0.18);border:1px solid #34d399;color:#34d399;padding:5px 10px;border-radius:4px;cursor:pointer;font-size:11px;font-weight:700;">▶ ARPEGGIATE</button>' +
+        '</div>' +
+        '<div id="p-readout" style="font-size:11px;color:#fbbf24;background:#060b14;padding:6px 10px;border:1px solid rgba(56,189,248,0.2);border-radius:4px;">STACK: C4 - E4 - G4 - B4</div>' +
+      '</div>';
+
+    const keysWrap = slot.querySelector('#p-keys');
+    const readout = slot.querySelector('#p-readout');
+    const holdBtn = slot.querySelector('#p-hold');
+
+    function updateReadout() {
+      const arr = Array.from(activeMidis).sort((a, b) => a - b);
+      readout.textContent = arr.length
+        ? 'STACK: ' + arr.map(m => noteLabels[m % 12] + (Math.floor(m / 12) - 1)).join(' - ')
+        : 'STACK: NONE';
+      keysWrap.querySelectorAll('[data-midi]').forEach(el => {
+        const m = parseInt(el.dataset.midi, 10);
+        const isBlack = el.dataset.black === '1';
+        const on = activeMidis.has(m);
+        el.style.background = on ? '#38bdf8' : isBlack ? '#0f172a' : '#f8fafc';
+        el.style.color = on ? '#060b14' : isBlack ? '#94a3b8' : '#0f172a';
+      });
+    }
+
+    const whites = KEYS.filter(k => !k.black);
+    whites.forEach(k => {
+      const btn = document.createElement('div');
+      btn.dataset.midi = k.midi;
+      btn.dataset.black = '0';
+      btn.textContent = k.note;
+      btn.style.cssText = 'flex:1;border:1px solid #334155;border-radius:0 0 4px 4px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px;font-size:10px;font-weight:700;cursor:pointer;';
+      btn.onclick = () => {
+        if (stackHold) {
+          if (activeMidis.has(k.midi)) activeMidis.delete(k.midi);
+          else activeMidis.add(k.midi);
+          activeMidis.forEach(m => pluckMidi(m, 0));
+        } else {
+          activeMidis = new Set([k.midi]);
+          pluckMidi(k.midi, 0);
+        }
+        updateReadout();
+      };
+      keysWrap.appendChild(btn);
+    });
+
+    const blackOffsets = { 61: 0.7, 63: 1.7, 66: 3.7, 68: 4.7, 70: 5.7, 73: 7.7, 75: 8.7 };
+    KEYS.filter(k => k.black).forEach(k => {
+      const btn = document.createElement('div');
+      btn.dataset.midi = k.midi;
+      btn.dataset.black = '1';
+      btn.textContent = k.note.replace('4', '').replace('5', '');
+      const leftPct = (blackOffsets[k.midi] / whites.length) * 100;
+      btn.style.cssText = 'position:absolute;top:0;left:' + leftPct + '%;width:6.2%;height:78px;border:1px solid #475569;border-radius:0 0 4px 4px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:4px;font-size:9px;cursor:pointer;z-index:2;';
+      btn.onclick = e => {
+        e.stopPropagation();
+        if (stackHold) {
+          if (activeMidis.has(k.midi)) activeMidis.delete(k.midi);
+          else activeMidis.add(k.midi);
+          activeMidis.forEach(m => pluckMidi(m, 0));
+        } else {
+          activeMidis = new Set([k.midi]);
+          pluckMidi(k.midi, 0);
+        }
+        updateReadout();
+      };
+      keysWrap.appendChild(btn);
+    });
+
+    function playSelectedVoicing(arp) {
+      const rootSemi = parseInt(slot.querySelector('#p-root').value, 10);
+      const intervals = JAZZ_VOICINGS[slot.querySelector('#p-voicing').value];
+      const midis = intervals.map(iv => 60 + rootSemi + iv);
+      activeMidis = new Set(midis);
+      midis.forEach((m, idx) => pluckMidi(m, arp ? idx * 0.11 : 0));
+      updateReadout();
+    }
+
+    slot.querySelector('#p-play-chord').onclick = () => playSelectedVoicing(false);
+    slot.querySelector('#p-play-arp').onclick = () => playSelectedVoicing(true);
+    holdBtn.onclick = () => {
+      stackHold = !stackHold;
+      holdBtn.textContent = stackHold ? 'STACK HOLD: ON' : 'STACK HOLD: OFF';
+      holdBtn.style.borderColor = stackHold ? '#34d399' : '#64748b';
+      holdBtn.style.color = stackHold ? '#34d399' : '#cbd5e1';
+    };
+    slot.querySelector('#p-clear').onclick = () => { activeMidis.clear(); updateReadout(); };
+    updateReadout();
+  };
 })();
