@@ -1135,3 +1135,83 @@ window.MODULE_CATALOG = [
     updateReadout();
   };
 })();
+
+/* ==========================================================================
+   UNIVERSAL DOM BINDER // Connects index.html buttons, clocks & existing
+   workspace overlay to AppState without MutationObservers
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  function bindUniversalControls() {
+    // 1. Live EST / CST / PST Clocks (matches elements containing --:--:-- near EST/CST/PST)
+    function tickClocks() {
+      const now = new Date();
+      const fmt = (tz) => new Intl.DateTimeFormat('en-US', {
+        timeZone: tz, hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit'
+      }).format(now);
+
+      const times = { EST: fmt('America/New_York'), CST: fmt('America/Chicago'), PST: fmt('America/Los_Angeles') };
+      document.querySelectorAll('strong, span, div').forEach(el => {
+        if (el.children.length > 0) return;
+        const txt = (el.textContent || '').trim();
+        if (txt === '--:--:--' || /^\d{2}:\d{2}:\d{2}$/.test(txt)) {
+          const parentTxt = (el.parentElement && el.parentElement.textContent) || '';
+          if (parentTxt.includes('EST')) el.textContent = times.EST;
+          else if (parentTxt.includes('CST')) el.textContent = times.CST;
+          else if (parentTxt.includes('PST')) el.textContent = times.PST;
+        }
+      });
+    }
+    tickClocks();
+    setInterval(tickClocks, 1000);
+
+    // 2. Bind all clickable buttons & links by visible label
+    document.addEventListener('click', e => {
+      const btn = e.target.closest('button, a, [role="button"]');
+      if (!btn) return;
+      const raw = (btn.textContent || '').trim();
+      const clean = raw.toUpperCase().replace(/[\[\]→↗]/g, '').trim();
+
+      // Top Navigation & Hero CTAs
+      if (clean === 'HOME' || clean === 'ENGINEER_01') {
+        e.preventDefault();
+        window.switchView('home');
+      } else if (clean === 'LAB' || clean === 'ENTER LAB') {
+        e.preventDefault();
+        window.switchView('lab');
+      } else if (clean === 'PRJ-001' || clean === 'PRJ-001 // TELEMETRY' || clean === 'OPEN FILE') {
+        e.preventDefault();
+        window.switchView('prj-001');
+      } else if (clean === 'FITNESS') {
+        e.preventDefault();
+        window.switchView('fitness');
+      } else if (clean === 'RESUME' || clean === 'CASE FILES') {
+        e.preventDefault();
+        window.switchView('resume');
+      } else if (clean === 'OPEN SANDBOX') {
+        e.preventDefault();
+        const saved = localStorage.getItem('engineer01_last_module_v1') || 'E002';
+        window.openWorkspace(saved, 'learn');
+      }
+
+      // LAB Filter Tabs: ALL, ENGINEERING, CODE, LANGUAGES, HOBBIES [02]
+      const filterMatch = clean.match(/^(ALL|ENGINEERING|CODE|LANGUAGES|HOBBIES)\b/);
+      if (filterMatch) {
+        window.renderLabGrid(filterMatch[1]);
+      }
+    });
+
+    // 3. Initial Render of LAB Grid & Hero Card
+    if (typeof window.renderLabGrid === 'function') window.renderLabGrid('ALL');
+    if (typeof window.syncLatestExperimentHero === 'function') window.syncLatestExperimentHero();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bindUniversalControls);
+  } else {
+    bindUniversalControls();
+  }
+})();
+
+
