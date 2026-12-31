@@ -45,8 +45,10 @@ function navigate(viewId) {
   }
 
   if (viewId === 'prj' && typeof renderTelemetry === 'function') renderTelemetry();
+  if (viewId === 'fitness' && typeof renderFitnessView === 'function') renderFitnessView();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
+
 function getAllModules() {
   return [].concat(
     window.ENG_MODULES || [],
@@ -64,7 +66,7 @@ function renderLabGrid(filterTrack) {
   const tracks = new Array(
     { key: 'eng', label: 'TRACK 01 // ENGINEERING CORE & FE PREP' },
     { key: 'code', label: 'TRACK 02 // SCIENTIFIC COMPUTING & CODE' },
-    { key: 'lang', label: 'TRACK 03 // LANGUAGES & WRITING SYSTEMS' },
+    { key: 'lang', label: 'TRACK 03 // LANGUAGES & GEOGRAPHY' },
     { key: 'hobby', label: 'TRACK 04 // STRATEGY & MUSIC THEORY' }
   );
 
@@ -160,9 +162,6 @@ function filterTrack(track) {
   });
   renderLabGrid(track);
 }
-/* ==========================================================================
-   3-COLUMN WORKSPACE CONTROLLER (LEARN / EXPLORE / TEST)
-   ========================================================================== */
 
 let currentMod = null;
 let currentWsMode = 'learn';
@@ -186,9 +185,7 @@ function openWorkspace(modId, mode) {
   simState = {};
 
   if (currentMod.simConfig && currentMod.simConfig.controls) {
-    currentMod.simConfig.controls.forEach(c => {
-      simState[c.id] = c.val;
-    });
+    currentMod.simConfig.controls.forEach(c => { simState[c.id] = c.val; });
   }
 
   document.getElementById('ws-code-label').textContent = currentMod.id + ' // ' + currentMod.domain.toUpperCase();
@@ -215,11 +212,7 @@ function switchWorkspaceMode(mode) {
     const btn = document.getElementById('ws-tab-' + m);
     if (btn) btn.className = m === mode ? 'btn-primary' : '';
   });
-
-  if (currentMod.id === 'H001' && typeof initChessSession === 'function') {
-    initChessSession();
-  }
-
+  if (currentMod.id === 'H001' && typeof initChessSession === 'function') initChessSession();
   renderWorkspace();
 }
 
@@ -231,13 +224,12 @@ function renderWorkspace() {
   centerEl.innerHTML = '';
   rightEl.innerHTML = '';
 
-  // 1. LEFT PANEL: RUN STATUS & MISTAKES QUEUE
   const runBox = document.createElement('div');
   runBox.className = 'ws-panel-box';
 
   const runHdr = document.createElement('span');
   runHdr.className = 'ws-label';
-  runHdr.textContent = currentWsMode === 'learn' ? 'FOUNDATIONAL CURRICULUM' : 'ACTIVE RUN TELEMETRY';
+  runHdr.textContent = currentWsMode === 'learn' ? 'ACTIVE COURSE MODULE' : 'ACTIVE RUN TELEMETRY';
 
   const runTitle = document.createElement('div');
   runTitle.style.fontWeight = '700';
@@ -250,9 +242,9 @@ function renderWorkspace() {
   runSub.style.fontSize = '11px';
 
   if (currentWsMode === 'learn') {
-    runSub.textContent = 'STEP ' + (lessonIndex + 1) + ' OF ' + currentMod.learnLessons.length + ' (ZERO-QUIZ SANDBOX)';
+    runSub.textContent = 'UNIT ' + (lessonIndex + 1) + ' OF ' + currentMod.learnLessons.length;
   } else if (currentWsMode === 'explore') {
-    runSub.textContent = 'REFERENCE & EQUATION SHEET';
+    runSub.textContent = 'TEXTBOOK EQUATION SHEET';
   } else {
     runSub.textContent = 'CLEAN STREAK: ' + runStreak + ' | CLEAN RUNS: ' + cleanRuns;
   }
@@ -260,7 +252,35 @@ function renderWorkspace() {
   runBox.append(runHdr, runTitle, runSub);
   leftEl.appendChild(runBox);
 
-  // Mistake Replay Box (Active in Test Mode)
+  // Clickable Course Syllabus / Unit Navigator
+  if (currentMod.learnLessons && currentMod.learnLessons.length > 0) {
+    const navBox = document.createElement('div');
+    navBox.className = 'ws-panel-box';
+    const nHdr = document.createElement('span');
+    nHdr.className = 'ws-label';
+    nHdr.textContent = 'SYLLABUS // JUMP TO UNIT';
+    navBox.appendChild(nHdr);
+
+    currentMod.learnLessons.forEach((les, idx) => {
+      const uBtn = document.createElement('button');
+      uBtn.style.width = '100%';
+      uBtn.style.textAlign = 'left';
+      uBtn.style.marginBottom = '6px';
+      uBtn.style.padding = '7px 10px';
+      uBtn.style.fontSize = '11px';
+      if (idx === lessonIndex && currentWsMode === 'learn') uBtn.className = 'btn-primary';
+      uBtn.textContent = (idx + 1) + '. ' + les.title;
+      uBtn.onclick = () => {
+        lessonIndex = idx;
+        if (currentWsMode !== 'learn') switchWorkspaceMode('learn');
+        else renderWorkspace();
+      };
+      navBox.appendChild(uBtn);
+    });
+    leftEl.appendChild(navBox);
+  }
+
+  // Mistake Replay Box
   const mistakeBox = document.createElement('div');
   mistakeBox.className = 'ws-panel-box';
   const mHdr = document.createElement('span');
@@ -272,7 +292,7 @@ function renderWorkspace() {
   mDesc.style.fontSize = '12px';
   mDesc.style.marginBottom = '10px';
   mDesc.textContent = mistakeQueue.length === 0
-    ? 'None waiting. Any scenario or move you slip on is queued here until you execute it cleanly.'
+    ? 'None waiting. Slipped scenarios queue here for targeted replay.'
     : 'Queued scenarios ready for targeted replay.';
 
   const fixBtn = document.createElement('button');
@@ -285,11 +305,10 @@ function renderWorkspace() {
       renderWorkspace();
     }
   };
-
   mistakeBox.append(mHdr, mDesc, fixBtn);
   leftEl.appendChild(mistakeBox);
 
-  // 2. RIGHT PANEL: INTERACTIVE SIMULATOR CONTROLS
+  // Right Panel: Live System Parameters
   if (currentMod.simConfig && currentMod.simConfig.controls && currentMod.simConfig.controls.length > 0) {
     const ctrlBox = document.createElement('div');
     ctrlBox.className = 'ws-panel-box';
@@ -332,27 +351,19 @@ function renderWorkspace() {
       wrap.append(topLine, slider);
       ctrlBox.appendChild(wrap);
     });
-
     rightEl.appendChild(ctrlBox);
   }
 
-  // 3. CENTER STAGE ROUTING
   if (currentMod.id === 'H001' && typeof renderChessWorkspace === 'function') {
     renderChessWorkspace(leftEl, centerEl, rightEl);
     return;
   }
 
-  if (typeof drawInteractiveSim === 'function') {
-    drawInteractiveSim(centerEl);
-  }
+  if (typeof drawInteractiveSim === 'function') drawInteractiveSim(centerEl);
 
-  if (currentWsMode === 'learn') {
-    renderLearnLessonCard(centerEl, rightEl);
-  } else if (currentWsMode === 'explore') {
-    renderExploreSheet(centerEl);
-  } else {
-    renderTestScenarioCard(centerEl, rightEl);
-  }
+  if (currentWsMode === 'learn') renderLearnLessonCard(centerEl, rightEl);
+  else if (currentWsMode === 'explore') renderExploreSheet(centerEl);
+  else renderTestScenarioCard(centerEl, rightEl);
 }
 
 function renderLearnLessonCard(centerEl, rightEl) {
@@ -582,20 +593,24 @@ function drawInteractiveSim(centerEl) {
   if (!currentMod || !currentMod.simConfig) return;
   const type = currentMod.simConfig.type;
 
+  centerEl.querySelectorAll('.sim-active-box').forEach(el => el.remove());
+
   const box = document.createElement('div');
-  box.className = 'hud-box';
+  box.className = 'hud-box sim-active-box';
   box.style.width = '100%';
   box.style.maxWidth = '680px';
 
   if (type === 'fourbar') {
     const canvas = document.createElement('canvas');
     canvas.width = 620;
-    canvas.height = 240;
+    canvas.height = 245;
     canvas.style.width = '100%';
     box.appendChild(canvas);
-    centerEl.appendChild(box);
+    centerEl.prepend(box);
 
     const ctx = canvas.getContext('2d');
+    const tracePts = new Array();
+
     function animateLinkage() {
       if (!document.body.contains(canvas)) return;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -608,7 +623,7 @@ function drawInteractiveSim(centerEl) {
       const links = new Array(s, p, q, l).sort((a, b) => a - b);
       const isGrashof = (links[0] + links[3]) <= (links[1] + links[2]);
 
-      const ax = 210, ay = 165;
+      const ax = 210, ay = 168;
       const dx = ax + l, dy = ay;
       const bx = ax + s * Math.cos(linkageAngle);
       const by = ay - s * Math.sin(linkageAngle);
@@ -624,25 +639,40 @@ function drawInteractiveSim(centerEl) {
         cy = ym - h * (dx - bx) / distBD;
       }
 
-      // Ground bar
-      ctx.strokeStyle = '#64748b';
-      ctx.lineWidth = 4;
+      // Coupler midpoint locus path
+      const mx = (bx + cx) / 2, my = (by + cy) / 2;
+      tracePts.push({ x: mx, y: my });
+      if (tracePts.length > 140) tracePts.shift();
+
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.35)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      tracePts.forEach((pt, idx) => {
+        if (idx === 0) ctx.moveTo(pt.x, pt.y);
+        else ctx.lineTo(pt.x, pt.y);
+      });
+      ctx.stroke();
+
+      // Ground, Crank, Coupler, Rocker
+      ctx.strokeStyle = '#64748b'; ctx.lineWidth = 4;
       ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(dx, dy); ctx.stroke();
 
-      // Crank (s)
-      ctx.strokeStyle = '#22d3ee';
-      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 4;
       ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
 
-      // Coupler (p)
       ctx.strokeStyle = '#fbbf24';
       ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(cx, cy); ctx.stroke();
 
-      // Rocker (q)
       ctx.strokeStyle = '#34d399';
       ctx.beginPath(); ctx.moveTo(dx, dy); ctx.lineTo(cx, cy); ctx.stroke();
 
-      // Joints
+      // Instantaneous Crank Tip Velocity Vector
+      const vx = -Math.sin(linkageAngle) * 32;
+      const vy = -Math.cos(linkageAngle) * 32;
+      ctx.strokeStyle = '#f43f5e';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + vx, by + vy); ctx.stroke();
+
       new Array([ax, ay], [bx, by], [cx, cy], [dx, dy]).forEach(([jx, jy]) => {
         ctx.fillStyle = '#f8fafc';
         ctx.beginPath(); ctx.arc(jx, jy, 5, 0, Math.PI * 2); ctx.fill();
@@ -652,12 +682,15 @@ function drawInteractiveSim(centerEl) {
       ctx.font = '12px JetBrains Mono, monospace';
       ctx.fillText(
         isGrashof
-          ? 'REGIME: GRASHOF CONTINUOUS ROTATION (s + l <= p + q)'
+          ? 'REGIME: GRASHOF CRANK-ROCKER (s + l <= p + q)'
           : 'REGIME: NON-GRASHOF TRIPLE ROCKER (s + l > p + q)',
         16, 24
       );
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '10.5px JetBrains Mono, monospace';
+      ctx.fillText('YELLOW TRACE: Coupler Locus   |   RED VECTOR: Crank Tip Velocity', 16, 42);
 
-      linkageAngle += 0.03;
+      linkageAngle += 0.025;
       simAnimFrame = requestAnimationFrame(animateLinkage);
     }
     animateLinkage();
@@ -670,111 +703,163 @@ function drawInteractiveSim(centerEl) {
     canvas.height = 240;
     canvas.style.width = '100%';
     box.appendChild(canvas);
-    centerEl.appendChild(box);
+    centerEl.prepend(box);
 
     const ctx = canvas.getContext('2d');
-    const Vs = simState.vs || 12;
-    const R = simState.res || 5;
-    const C = simState.cap || 10;
-    const tauMs = R * C;
+    let phase = 0;
 
-    // Left: Schematic Drawing
-    ctx.strokeStyle = '#22d3ee';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(40, 50, 190, 140);
+    function animateRc() {
+      if (!document.body.contains(canvas)) return;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    // Battery symbol
-    ctx.fillStyle = '#0a0e17';
-    ctx.fillRect(30, 95, 20, 45);
-    ctx.strokeStyle = '#fbbf24';
-    ctx.beginPath(); ctx.moveTo(26, 110); ctx.lineTo(54, 110); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(33, 124); ctx.lineTo(47, 124); ctx.stroke();
+      const Vs = simState.vs || 12;
+      const R = simState.res || 5;
+      const C = simState.cap || 10;
+      const tauMs = R * C;
 
-    // Resistor symbol
-    ctx.fillStyle = '#0a0e17';
-    ctx.fillRect(95, 40, 75, 20);
-    ctx.strokeStyle = '#22d3ee';
-    ctx.beginPath();
-    ctx.moveTo(95, 50); ctx.lineTo(105, 42); ctx.lineTo(118, 58);
-    ctx.lineTo(131, 42); ctx.lineTo(144, 58); ctx.lineTo(157, 42); ctx.lineTo(170, 50);
-    ctx.stroke();
+      // Schematic loop
+      ctx.strokeStyle = '#22d3ee';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(40, 50, 190, 140);
 
-    // Capacitor plates
-    ctx.fillStyle = '#0a0e17';
-    ctx.fillRect(215, 102, 30, 32);
-    ctx.strokeStyle = '#34d399';
-    ctx.beginPath(); ctx.moveTo(212, 112); ctx.lineTo(248, 112); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(212, 124); ctx.lineTo(248, 124); ctx.stroke();
+      // Animated electron pulses around loop
+      const pulsePos = (phase % 100) / 100;
+      const pxLoop = 40 + pulsePos * 190;
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath(); ctx.arc(pxLoop, 50, 4, 0, Math.PI * 2); ctx.fill();
 
-    ctx.fillStyle = '#f8fafc';
-    ctx.font = '11px JetBrains Mono, monospace';
-    ctx.fillText('Vs=' + Vs + 'V', 58, 122);
-    ctx.fillText('R=' + R + 'k', 112, 32);
-    ctx.fillText('C=' + C + 'uF', 155, 122);
+      // Battery, Resistor & Capacitor
+      ctx.fillStyle = '#0a0e17';
+      ctx.fillRect(30, 95, 20, 45);
+      ctx.strokeStyle = '#fbbf24';
+      ctx.beginPath(); ctx.moveTo(26, 110); ctx.lineTo(54, 110); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(33, 124); ctx.lineTo(47, 124); ctx.stroke();
 
-    // Right: Exponential Charging Curve v_C(t)
-    const gx = 295, gy = 190, gw = 290, gh = 140;
-    ctx.strokeStyle = '#475569';
-    ctx.beginPath(); ctx.moveTo(gx, gy - gh); ctx.lineTo(gx, gy); ctx.lineTo(gx + gw, gy); ctx.stroke();
+      ctx.fillStyle = '#0a0e17';
+      ctx.fillRect(95, 40, 75, 20);
+      ctx.strokeStyle = '#22d3ee';
+      ctx.beginPath();
+      ctx.moveTo(95, 50); ctx.lineTo(105, 42); ctx.lineTo(118, 58);
+      ctx.lineTo(131, 42); ctx.lineTo(144, 58); ctx.lineTo(157, 42); ctx.lineTo(170, 50);
+      ctx.stroke();
 
-    ctx.strokeStyle = '#34d399';
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    for (let px = 0; px <= gw; px += 4) {
-      const tRatio = (px / gw) * 5;
-      const vNorm = 1 - Math.exp(-tRatio);
-      const py = gy - vNorm * (gh - 16);
-      if (px === 0) ctx.moveTo(gx + px, py); else ctx.lineTo(gx + px, py);
+      ctx.fillStyle = '#0a0e17';
+      ctx.fillRect(215, 102, 30, 32);
+      ctx.strokeStyle = '#34d399';
+      ctx.beginPath(); ctx.moveTo(212, 112); ctx.lineTo(248, 112); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(212, 124); ctx.lineTo(248, 124); ctx.stroke();
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '11px JetBrains Mono, monospace';
+      ctx.fillText('Vs=' + Vs + 'V', 58, 122);
+      ctx.fillText('R=' + R + 'k', 112, 32);
+      ctx.fillText('C=' + C + 'uF', 155, 122);
+
+      // Exponential Charging Plot
+      const gx = 295, gy = 190, gw = 290, gh = 140;
+      ctx.strokeStyle = '#475569';
+      ctx.beginPath(); ctx.moveTo(gx, gy - gh); ctx.lineTo(gx, gy); ctx.lineTo(gx + gw, gy); ctx.stroke();
+
+      ctx.strokeStyle = '#34d399';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      for (let px = 0; px <= gw; px += 4) {
+        const tRatio = (px / gw) * 5;
+        const vNorm = 1 - Math.exp(-tRatio);
+        const py = gy - vNorm * (gh - 16);
+        if (px === 0) ctx.moveTo(gx + px, py); else ctx.lineTo(gx + px, py);
+      }
+      ctx.stroke();
+
+      // Animated tracking dot along curve
+      const curRatio = ((phase * 0.6) % 500) / 100;
+      const dotX = gx + (curRatio / 5) * gw;
+      const dotY = gy - (1 - Math.exp(-curRatio)) * (gh - 16);
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath(); ctx.arc(dotX, dotY, 4.5, 0, Math.PI * 2); ctx.fill();
+
+      ctx.fillStyle = '#22d3ee';
+      ctx.fillText('TIME CONSTANT tau = R*C = ' + tauMs + ' ms', gx, 28);
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillText('At 1*tau (' + tauMs + ' ms): v_C = ' + (Vs * 0.632).toFixed(2) + ' V', gx, 44);
+
+      phase += 1.2;
+      simAnimFrame = requestAnimationFrame(animateRc);
     }
-    ctx.stroke();
-
-    ctx.fillStyle = '#22d3ee';
-    ctx.fillText('TIME CONSTANT tau = R*C = ' + tauMs + ' ms', gx, 28);
-    ctx.fillStyle = '#fbbf24';
-    ctx.fillText('At 1*tau (' + tauMs + ' ms): v_C = ' + (Vs * 0.632).toFixed(2) + ' V', gx, 44);
+    animateRc();
     return;
   }
 
   if (type === 'thermo_cycle') {
     const canvas = document.createElement('canvas');
     canvas.width = 620;
-    canvas.height = 230;
+    canvas.height = 235;
     canvas.style.width = '100%';
     box.appendChild(canvas);
-    centerEl.appendChild(box);
+    centerEl.prepend(box);
 
     const ctx = canvas.getContext('2d');
-    const tH = simState.tHot || 850;
-    const tL = simState.tCold || 310;
-    const qIn = simState.qIn || 1500;
-    const eta = Math.max(0, 1 - tL / tH);
-    const wNet = qIn * eta;
+    let cycleT = 0;
 
-    // Vapor Dome Curve
-    ctx.strokeStyle = '#22d3ee';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(80, 195);
-    ctx.quadraticCurveTo(185, 35, 290, 195);
-    ctx.stroke();
+    function animateThermo() {
+      if (!document.body.contains(canvas)) return;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    // Carnot Rectangle inside T-s space
-    const yH = 195 - ((tH - 250) / 1000) * 140;
-    const yL = 195 - ((tL - 250) / 1000) * 140;
-    ctx.fillStyle = 'rgba(251, 191, 36, 0.16)';
-    ctx.strokeStyle = '#fbbf24';
-    ctx.fillRect(140, yH, 95, yL - yH);
-    ctx.strokeRect(140, yH, 95, yL - yH);
+      const tH = simState.tHot || 850;
+      const tL = simState.tCold || 310;
+      const qIn = simState.qIn || 1500;
+      const eta = Math.max(0, 1 - tL / tH);
+      const wNet = qIn * eta;
 
-    ctx.fillStyle = '#f8fafc';
-    ctx.font = '12px JetBrains Mono, monospace';
-    ctx.fillText('T-s VAPOR DOME & CARNOT ENVELOPE', 45, 24);
-    ctx.fillStyle = '#34d399';
-    ctx.fillText('CARNOT EFFICIENCY: ' + (eta * 100).toFixed(1) + '%', 340, 75);
-    ctx.fillStyle = '#22d3ee';
-    ctx.fillText('NET WORK OUTPUT:   ' + wNet.toFixed(1) + ' kW', 340, 105);
-    ctx.fillStyle = '#fb7185';
-    ctx.fillText('HEAT REJECTED:     ' + (qIn - wNet).toFixed(1) + ' kW', 340, 135);
+      // T-s Axes & Vapor Dome
+      ctx.strokeStyle = '#475569';
+      ctx.beginPath(); ctx.moveTo(55, 35); ctx.lineTo(55, 200); ctx.lineTo(310, 200); ctx.stroke();
+
+      ctx.strokeStyle = '#22d3ee';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(75, 198);
+      ctx.quadraticCurveTo(185, 32, 295, 198);
+      ctx.stroke();
+
+      const yH = 195 - ((tH - 250) / 1000) * 140;
+      const yL = 195 - ((tL - 250) / 1000) * 140;
+      const x1 = 135, x2 = 235;
+
+      ctx.fillStyle = 'rgba(251, 191, 36, 0.16)';
+      ctx.strokeStyle = '#fbbf24';
+      ctx.fillRect(x1, yH, x2 - x1, yL - yH);
+      ctx.strokeRect(x1, yH, x2 - x1, yL - yH);
+
+      // Animated Working Fluid Particle Orbiting Cycle 1 -> 2 -> 3 -> 4
+      const seg = Math.floor(cycleT) % 4;
+      const frac = cycleT - Math.floor(cycleT);
+      let px = x1, py = yL;
+      if (seg === 0) { px = x1; py = yL - frac * (yL - yH); }
+      else if (seg === 1) { px = x1 + frac * (x2 - x1); py = yH; }
+      else if (seg === 2) { px = x2; py = yH + frac * (yL - yH); }
+      else { px = x2 - frac * (x2 - x1); py = yL; }
+
+      ctx.fillStyle = '#34d399';
+      ctx.beginPath(); ctx.arc(px, py, 5.5, 0, Math.PI * 2); ctx.fill();
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '12px JetBrains Mono, monospace';
+      ctx.fillText('T-s VAPOR DOME & LIVE CYCLE STATE', 45, 22);
+      ctx.fillStyle = '#34d399';
+      ctx.fillText('CARNOT EFFICIENCY: ' + (eta * 100).toFixed(1) + '%', 335, 72);
+      ctx.fillStyle = '#22d3ee';
+      ctx.fillText('NET WORK OUTPUT:   ' + wNet.toFixed(1) + ' kW', 335, 102);
+      ctx.fillStyle = '#fb7185';
+      ctx.fillText('HEAT REJECTED:     ' + (qIn - wNet).toFixed(1) + ' kW', 335, 132);
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = '10.5px JetBrains Mono, monospace';
+      ctx.fillText('ACTIVE STAGE: ' + new Array('1→2 PUMP/COMP', '2→3 BOILER Q_IN', '3→4 TURBINE W_OUT', '4→1 CONDENSER')[seg], 335, 165);
+
+      cycleT += 0.025;
+      simAnimFrame = requestAnimationFrame(animateThermo);
+    }
+    animateThermo();
     return;
   }
 
@@ -784,13 +869,11 @@ function drawInteractiveSim(centerEl) {
     canvas.height = 230;
     canvas.style.width = '100%';
     box.appendChild(canvas);
-    centerEl.appendChild(box);
+    centerEl.prepend(box);
 
     const ctx = canvas.getContext('2d');
-    const a11 = simState.m11 ?? 1.5;
-    const a12 = simState.m12 ?? 0.5;
-    const a21 = simState.m21 ?? 0.0;
-    const a22 = simState.m22 ?? 1.2;
+    const a11 = simState.m11 ?? 1.5, a12 = simState.m12 ?? 0.5;
+    const a21 = simState.m21 ?? 0.0, a22 = simState.m22 ?? 1.2;
     const det = a11 * a22 - a12 * a21;
     const trace = a11 + a22;
 
@@ -799,7 +882,6 @@ function drawInteractiveSim(centerEl) {
     ctx.beginPath(); ctx.moveTo(40, oy); ctx.lineTo(320, oy); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(ox, 25); ctx.lineTo(ox, 210); ctx.stroke();
 
-    // Transformed Unit Parallelogram
     const ix = ox + a11 * scale, iy = oy - a21 * scale;
     const jx = ox + a12 * scale, jy = oy - a22 * scale;
     const sumX = ox + (a11 + a12) * scale, sumY = oy - (a21 + a22) * scale;
@@ -819,24 +901,6 @@ function drawInteractiveSim(centerEl) {
     return;
   }
 
-  if (type === 'code_trace') {
-    const step = (simState.stepLine || 1) - 1;
-    const lines = currentMod.simConfig.lines || [];
-    lines.forEach((ln, i) => {
-      const row = document.createElement('div');
-      row.className = 'mono';
-      row.style.padding = '8px 12px';
-      row.style.fontSize = '12px';
-      row.style.borderLeft = i === step ? '3px solid #22d3ee' : '3px solid transparent';
-      row.style.background = i === step ? 'rgba(34, 211, 238, 0.12)' : '#060911';
-      row.style.color = i === step ? '#ffffff' : '#94a3b8';
-      row.textContent = (i + 1) + ' | ' + ln;
-      box.appendChild(row);
-    });
-    centerEl.appendChild(box);
-    return;
-  }
-
   if (type === 'script_inspector' || type === 'schematic_board') {
     const cards = currentMod.simConfig.cards || new Array(
       { glyph: '──| |──', phonetic: 'Capacitor (Equal Plates)', note: 'Stores electrostatic energy; current i = C * dv/dt.' },
@@ -850,29 +914,24 @@ function drawInteractiveSim(centerEl) {
 
     const big = document.createElement('div');
     big.className = 'mono text-cyan';
-    big.style.fontSize = '34px';
-    big.style.fontWeight = '800';
-    big.style.textAlign = 'center';
-    big.style.padding = '18px 0';
+    big.style.fontSize = '34px'; big.style.fontWeight = '800'; big.style.textAlign = 'center'; big.style.padding = '18px 0';
     big.textContent = item.glyph;
 
     const sub = document.createElement('div');
     sub.className = 'mono text-amber';
-    sub.style.fontSize = '13px';
-    sub.style.textAlign = 'center';
-    sub.style.marginBottom = '8px';
+    sub.style.fontSize = '13px'; sub.style.textAlign = 'center'; sub.style.marginBottom = '8px';
     sub.textContent = item.phonetic;
 
     const desc = document.createElement('div');
     desc.className = 'text-secondary';
-    desc.style.fontSize = '13px';
-    desc.style.textAlign = 'center';
+    desc.style.fontSize = '13px'; desc.style.textAlign = 'center';
     desc.textContent = item.note;
 
     box.append(big, sub, desc);
-    centerEl.appendChild(box);
+    centerEl.prepend(box);
   }
 }
+
 
 /* ==========================================================================
    FREE-PLAY 8x8 CHESS ENGINE (LEGAL MOVES + AI) & ACOUSTIC PIANO STAFF
