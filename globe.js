@@ -6,11 +6,10 @@
   const canvas = document.getElementById('globeCanvas');
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
-   
+
   const pt = (lon, lat) => new Array(lon, lat);
-   
+
   const CONTINENTS = new Array(
-   
     // North America
     new Array(
       pt(-168, 66), pt(-152, 70), pt(-135, 69), pt(-115, 74), pt(-85, 73), pt(-65, 62),
@@ -53,14 +52,19 @@
       pt(-52, 60), pt(-44, 60), pt(-22, 70), pt(-18, 81), pt(-45, 83), pt(-68, 76), pt(-56, 68), pt(-52, 60)
     )
   );
-  // Key orbital & engineering telemetry ground stations [lon, lat, label]
-  const NODES = new Array(
-    { lon: -77.0, lat: 38.9, label: 'DC // 38.9N' },
-    { lon: -80.1, lat: 42.1, label: 'ERIE // PSU' },
-    { lon: -80.6, lat: 28.5, label: 'KSC // 28.5N' },
-    { lon: -95.1, lat: 29.5, label: 'JSC // HOUSTON' }
-  );
 
+  // Cleanly spaced global cities & orbital ground stations (offset dx/dy prevents label collisions)
+  const NODES = new Array(
+    { lon: -80.1, lat: 43.5, label: 'ERIE // PSU', dx: 10, dy: -6 },
+    { lon: -77.0, lat: 37.5, label: 'DC // EST', dx: 10, dy: 6 },
+    { lon: -97.7, lat: 30.3, label: 'AUSTIN // CST', dx: -78, dy: 14 },
+    { lon: -117.2, lat: 32.7, label: 'SAN DIEGO // PST', dx: -95, dy: -6 },
+    { lon: -46.6, lat: -23.5, label: 'SAO PAULO', dx: 10, dy: 4 },
+    { lon: 2.3, lat: 48.9, label: 'PARIS // ESA', dx: 10, dy: -4 },
+    { lon: 36.8, lat: -1.3, label: 'NAIROBI', dx: 10, dy: 4 },
+    { lon: 139.7, lat: 35.7, label: 'TOKYO // JAXA', dx: 10, dy: 4 },
+    { lon: 151.2, lat: -33.9, label: 'SYDNEY', dx: 10, dy: 4 }
+  );
   let rotLon = -78;
   let tiltDeg = 18;
   let isDragging = false;
@@ -197,14 +201,14 @@
 
     NODES.forEach(node => {
       const p = project(node.lon, node.lat, R, cx, cy);
-      if (p.z > 10) {
+      if (p.z > 14) {
         ctx.fillStyle = '#fbbf24';
         ctx.beginPath(); ctx.arc(p.x, p.y, 3.5, 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = 'rgba(251, 191, 36, 0.55)';
         ctx.beginPath(); ctx.arc(p.x, p.y, 7.5, 0, Math.PI * 2); ctx.stroke();
         ctx.fillStyle = '#fbbf24';
-        ctx.font = '11px JetBrains Mono, monospace';
-        ctx.fillText(node.label, p.x + 11, p.y + 4);
+        ctx.font = '10.5px JetBrains Mono, monospace';
+        ctx.fillText(node.label, p.x + (node.dx || 10), p.y + (node.dy || 4));
       }
     });
 
@@ -221,7 +225,7 @@
     ctx.restore();
 
     if (!isDragging) {
-      rotLon += 0.055;
+      rotLon += 0.05;
       if (rotLon > 180) rotLon -= 360;
     }
     requestAnimationFrame(drawFrame);
