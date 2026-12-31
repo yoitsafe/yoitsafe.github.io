@@ -1897,3 +1897,99 @@ if (typeof renderTelemetry === 'function') renderTelemetry();
   guardObs.observe(document.documentElement, { childList: true, subtree: true, attributes: true });
   setInterval(enforceWorkspaceScoping, 400);
 })();
+
+/* ==========================================================================
+   MASTER WORKSPACE ISOLATOR // Fixes cross-page leakage & canvas hijacking
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  // Hidden quarantine container prevents MutationObservers from re-creating boxes on every page
+  let sink = document.getElementById('ws-quarantine-sink');
+  if (!sink) {
+    sink = document.createElement('div');
+    sink.id = 'ws-quarantine-sink';
+    sink.style.display = 'none';
+    document.body.appendChild(sink);
+  }
+
+  function findOpenWorkspace() {
+    // Look for the visible 3-column workspace overlay that has the "← LAB" back button
+    const all = document.querySelectorAll('div, section, aside');
+    for (let i = 0; i < all.length; i++) {
+      const el = all[i];
+      if (el.offsetParent === null) continue;
+      const rect = el.getBoundingClientRect();
+      // Must be a full-viewport workspace container, not a small card
+      if (rect.width < window.innerWidth * 0.7 || rect.height < window.innerHeight * 0.6) continue;
+      const txt = el.innerText || '';
+      if (txt.includes('LEARN (FROM ZERO)') && txt.includes('EXPLORE (REFERENCE)')) {
+        return el;
+      }
+    }
+    return null;
+  }
+
+  function getActiveModuleCode(wsOverlay) {
+    if (!wsOverlay) return null;
+    // Read only the top header area of the open workspace overlay
+    const topText = (wsOverlay.innerText || '').slice(0, 220);
+    const match = topText.match(/\b(E00[1-6]|C00[1-3]|L00[1-4]|H00[1-2])\b/);
+    return match ? match[1] : null;
+  }
+
+  function syncWorkspaceWidgets() {
+    const ws = findOpenWorkspace();
+    const activeCode = getActiveModuleCode(ws);
+
+    const routing = [
+      { id: 'e001-dyn-sim', code: 'E001' },
+      { id: 'e003-steam-calc', code: 'E003' },
+      { id: 'e005-logic-box', code: 'E005' },
+      { id: 'h002-jazz-stacker', code: 'H002' }
+    ];
+
+    routing.forEach(item => {
+      const el = document.getElementById(item.id);
+      if (!el) return;
+
+      if (ws && activeCode === item.code) {
+        // Find the center column inside the open workspace
+        const centerCol =
+          ws.querySelector('#workspace-center') ||
+          ws.querySelector('.workspace-center') ||
+          ws.querySelector('.workspace-main') ||
+          ws.querySelectorAll('div')[4];
+
+        if (centerCol && el.parentElement !== centerCol) {
+          el.style.display = 'block';
+          centerCol.prepend(el);
+        } else {
+          el.style.display = 'block';
+        }
+      } else {
+        // Move to hidden sink so it NEVER renders on HOME, LAB, PRJ-001, FITNESS, RESUME, or wrong modules
+        if (el.parentElement !== sink) {
+          sink.appendChild(el);
+        }
+      }
+    });
+
+    // Fix E004 Matrix toolbar if it accidentally attached to E005's logic gate canvas
+    const e005Canvas = document.getElementById('e005-canvas');
+    if (e005Canvas && e005Canvas.dataset.e004Upgraded === 'true') {
+      delete e005Canvas.dataset.e004Upgraded;
+      const rogueBar = e005Canvas.previousElementSibling;
+      if (rogueBar && rogueBar.querySelector('#e004-m-mat')) {
+        rogueBar.remove();
+      }
+    }
+  }
+
+  // Run immediately and on every route/DOM change
+  syncWorkspaceWidgets();
+  const isoObs = new MutationObserver(syncWorkspaceWidgets);
+  isoObs.observe(document.documentElement, { childList: true, subtree: true, attributes: true });
+  window.addEventListener('hashchange', syncWorkspaceWidgets);
+  window.addEventListener('click', () => setTimeout(syncWorkspaceWidgets, 50));
+})();
