@@ -510,3 +510,254 @@ window.ENG_MODULES.push(
   const obs = new MutationObserver(mountSteamCalc);
   obs.observe(document.documentElement, { childList: true, subtree: true });
 })();
+
+/* ==========================================================================
+   E001 // Machine Dynamics: Spring-Mass-Damper & Forced Resonance Simulator
+   Governing ODE: m·x'' + b·x' + k·x = F0·cos(ω·t)
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  let dyn = {
+    m: 2.0,     // kg
+    b: 1.2,     // N·s/m
+    k: 32.0,    // N/m
+    F0: 0.0,    // N (0 = free vibration, >0 = forced)
+    w: 4.0,     // rad/s driving frequency
+    x: 1.0,     // m displacement
+    v: 0.0,     // m/s velocity
+    t: 0.0,
+    history: [],
+    paused: false
+  };
+
+  function resetSim(impulse) {
+    dyn.x = impulse ? 0.0 : 1.0;
+    dyn.v = impulse ? 3.5 : 0.0;
+    dyn.t = 0.0;
+    dyn.history = [];
+  }
+
+  function mountE001Dynamics() {
+    const pageText = document.body.innerText || '';
+    if (!pageText.includes('E001') && !pageText.includes('Machine Dynamics')) return;
+    if (document.getElementById('e001-dyn-sim')) return;
+
+    const host =
+      document.querySelector('#workspace-center') ||
+      document.querySelector('.workspace-main') ||
+      document.querySelector('.drawer-body') ||
+      document.querySelector('main');
+    if (!host) return;
+
+    const box = document.createElement('div');
+    box.id = 'e001-dyn-sim';
+    box.style.cssText =
+      'margin:14px 0;padding:14px;background:rgba(15,23,42,0.94);border:1px solid rgba(56,189,248,0.35);border-radius:8px;font-family:"JetBrains Mono",monospace;color:#e2e8f0;';
+
+    box.innerHTML =
+      '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">' +
+        '<span style="font-size:12px;font-weight:700;color:#38bdf8;">E001 // SPRING-MASS-DAMPER TELEMETRY (m·x\'\' + b·x\' + k·x = F₀·cos(ωt))</span>' +
+        '<div style="display:flex;gap:6px;">' +
+          '<button id="e001-reset" style="background:rgba(56,189,248,0.16);border:1px solid #38bdf8;color:#38bdf8;padding:4px 8px;border-radius:4px;cursor:pointer;font-size:10px;">RELEASE x₀=1m</button>' +
+          '<button id="e001-impulse" style="background:rgba(251,191,36,0.16);border:1px solid #fbbf24;color:#fbbf24;padding:4px 8px;border-radius:4px;cursor:pointer;font-size:10px;">IMPULSE v₀</button>' +
+          '<button id="e001-pause" style="background:rgba(30,41,59,0.9);border:1px solid #64748b;color:#cbd5e1;padding:4px 8px;border-radius:4px;cursor:pointer;font-size:10px;">PAUSE</button>' +
+        '</div>' +
+      '</div>' +
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:10px;font-size:10px;">' +
+        '<div><label>MASS m: <strong id="e001-m-v" style="color:#38bdf8;">2.0</strong> kg</label><input id="e001-m" type="range" min="0.5" max="10" step="0.5" value="2.0" style="width:100%;"></div>' +
+        '<div><label>DAMPING b: <strong id="e001-b-v" style="color:#34d399;">1.2</strong> N·s/m</label><input id="e001-b" type="range" min="0" max="25" step="0.2" value="1.2" style="width:100%;"></div>' +
+        '<div><label>STIFFNESS k: <strong id="e001-k-v" style="color:#fbbf24;">32</strong> N/m</label><input id="e001-k" type="range" min="5" max="100" step="1" value="32" style="width:100%;"></div>' +
+        '<div><label>FORCE F₀: <strong id="e001-f-v" style="color:#f87171;">0</strong> N</label><input id="e001-f" type="range" min="0" max="30" step="1" value="0" style="width:100%;"></div>' +
+        '<div><label>DRIVE ω: <strong id="e001-w-v" style="color:#c084fc;">4.0</strong> rad/s</label><input id="e001-w" type="range" min="0.5" max="12" step="0.1" value="4.0" style="width:100%;"></div>' +
+      '</div>' +
+      '<div id="e001-metrics" style="display:flex;flex-wrap:wrap;gap:12px;font-size:11px;margin-bottom:8px;padding:6px 10px;background:#060b14;border:1px solid rgba(56,189,248,0.2);border-radius:4px;"></div>' +
+      '<canvas id="e001-canvas" style="width:100%;height:230px;display:block;background:#060b14;border:1px solid rgba(56,189,248,0.28);border-radius:6px;"></canvas>';
+
+    host.prepend(box);
+    const mIn = box.querySelector('#e001-m');
+    const bIn = box.querySelector('#e001-b');
+    const kIn = box.querySelector('#e001-k');
+    const fIn = box.querySelector('#e001-f');
+    const wIn = box.querySelector('#e001-w');
+    const metrics = box.querySelector('#e001-metrics');
+    const canvas = box.querySelector('#e001-canvas');
+    const ctx = canvas.getContext('2d');
+
+    function syncLabels() {
+      box.querySelector('#e001-m-v').textContent = dyn.m.toFixed(1);
+      box.querySelector('#e001-b-v').textContent = dyn.b.toFixed(1);
+      box.querySelector('#e001-k-v').textContent = dyn.k.toFixed(0);
+      box.querySelector('#e001-f-v').textContent = dyn.F0.toFixed(0);
+      box.querySelector('#e001-w-v').textContent = dyn.w.toFixed(1);
+
+      const wn = Math.sqrt(dyn.k / dyn.m);
+      const bCrit = 2 * Math.sqrt(dyn.m * dyn.k);
+      const zeta = dyn.b / bCrit;
+      let regime = 'UNDERDAMPED (ζ < 1)';
+      let rCol = '#38bdf8';
+      if (Math.abs(zeta - 1) < 0.03) { regime = 'CRITICALLY DAMPED (ζ ≈ 1)'; rCol = '#34d399'; }
+      else if (zeta > 1) { regime = 'OVERDAMPED (ζ > 1)'; rCol = '#fbbf24'; }
+      else if (dyn.b === 0) { regime = 'UNDAMPED HARMONIC (ζ = 0)'; rCol = '#c084fc'; }
+
+      metrics.innerHTML =
+        '<span>ωₙ = <strong style="color:#38bdf8;">' + wn.toFixed(2) + ' rad/s</strong></span>' +
+        '<span>b_crit = <strong style="color:#94a3b8;">' + bCrit.toFixed(2) + '</strong></span>' +
+        '<span>ζ = <strong style="color:#fbbf24;">' + zeta.toFixed(2) + '</strong></span>' +
+        '<span style="color:' + rCol + ';font-weight:700;">' + regime + '</span>';
+    }
+
+    mIn.oninput = () => { dyn.m = parseFloat(mIn.value); syncLabels(); };
+    bIn.oninput = () => { dyn.b = parseFloat(bIn.value); syncLabels(); };
+    kIn.oninput = () => { dyn.k = parseFloat(kIn.value); syncLabels(); };
+    fIn.oninput = () => { dyn.F0 = parseFloat(fIn.value); syncLabels(); };
+    wIn.oninput = () => { dyn.w = parseFloat(wIn.value); syncLabels(); };
+
+    box.querySelector('#e001-reset').onclick = () => resetSim(false);
+    box.querySelector('#e001-impulse').onclick = () => resetSim(true);
+    box.querySelector('#e001-pause').onclick = (e) => {
+      dyn.paused = !dyn.paused;
+      e.target.textContent = dyn.paused ? 'PLAY' : 'PAUSE';
+    };
+
+    resetSim(false);
+    syncLabels();
+
+    function stepPhysics(dt) {
+      // 4 substeps per frame for numerical stability at high k
+      const h = dt / 4;
+      for (let i = 0; i < 4; i++) {
+        const force = dyn.F0 * Math.cos(dyn.w * dyn.t);
+        const acc = (force - dyn.b * dyn.v - dyn.k * dyn.x) / dyn.m;
+        dyn.v += acc * h;
+        dyn.x += dyn.v * h;
+        dyn.t += h;
+      }
+      dyn.history.push(Math.max(-1.6, Math.min(1.6, dyn.x)));
+      if (dyn.history.length > 260) dyn.history.shift();
+    }
+
+    function draw() {
+      if (!document.body.contains(canvas)) return;
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      const w = Math.max(300, rect.width || 560);
+      const h = Math.max(180, rect.height || 230);
+      if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      if (!dyn.paused) stepPhysics(0.016);
+
+      ctx.fillStyle = '#060b14';
+      ctx.fillRect(0, 0, w, h);
+
+      const splitX = Math.min(170, w * 0.32);
+
+      // Left Zone: Animated Vertical Spring-Mass-Damper Rig
+      const anchorY = 24;
+      const eqY = h * 0.52;
+      const massY = Math.max(54, Math.min(h - 36, eqY + dyn.x * 46));
+      const rigX = splitX * 0.5;
+
+      // Ceiling support
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(rigX - 36, anchorY);
+      ctx.lineTo(rigX + 36, anchorY);
+      ctx.stroke();
+
+      // Equilibrium dashed line
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = 'rgba(148,163,184,0.35)';
+      ctx.beginPath();
+      ctx.moveTo(12, eqY);
+      ctx.lineTo(splitX - 10, eqY);
+      ctx.stroke();
+      ctx.restore();
+
+      // Zig-zag Spring (left side of rig)
+      const sx = rigX - 16;
+      const coils = 10;
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(sx, anchorY);
+      for (let i = 1; i <= coils; i++) {
+        const py = anchorY + ((massY - 16 - anchorY) * i) / coils;
+        const px = i === coils ? sx : sx + (i % 2 === 0 ? -8 : 8);
+        ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      // Dashpot Damper (right side of rig)
+      const dx = rigX + 16;
+      const midY = (anchorY + massY - 16) * 0.5;
+      ctx.strokeStyle = '#34d399';
+      ctx.beginPath();
+      ctx.moveTo(dx, anchorY);
+      ctx.lineTo(dx, midY);
+      ctx.strokeRect(dx - 6, midY - 8, 12, 18);
+      ctx.moveTo(dx, midY + 4);
+      ctx.lineTo(dx, massY - 16);
+      ctx.stroke();
+
+      // Mass Block
+      ctx.fillStyle = 'rgba(56,189,248,0.22)';
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2;
+      ctx.fillRect(rigX - 28, massY - 16, 56, 32);
+      ctx.strokeRect(rigX - 28, massY - 16, 56, 32);
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '700 11px "JetBrains Mono", monospace';
+      ctx.fillText('m=' + dyn.m.toFixed(1), rigX - 21, massY + 4);
+
+      // Divider
+      ctx.strokeStyle = 'rgba(56,189,248,0.25)';
+      ctx.beginPath();
+      ctx.moveTo(splitX, 10);
+      ctx.lineTo(splitX, h - 10);
+      ctx.stroke();
+
+      // Right Zone: Live x(t) Displacement Waveform
+      const plotX = splitX + 14;
+      const plotW = w - plotX - 14;
+      ctx.strokeStyle = 'rgba(148,163,184,0.25)';
+      ctx.beginPath();
+      ctx.moveTo(plotX, eqY);
+      ctx.lineTo(plotX + plotW, eqY);
+      ctx.stroke();
+
+      if (dyn.history.length > 1) {
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        dyn.history.forEach((val, idx) => {
+          const px = plotX + (idx / 260) * plotW;
+          const py = eqY + val * 46;
+          if (idx === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        });
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '10px "JetBrains Mono", monospace';
+      ctx.fillText('x(t) = ' + dyn.x.toFixed(3) + ' m  |  v(t) = ' + dyn.v.toFixed(2) + ' m/s', plotX, 20);
+
+      requestAnimationFrame(draw);
+    }
+
+    draw();
+  }
+
+  const obs = new MutationObserver(mountE001Dynamics);
+  obs.observe(document.documentElement, { childList: true, subtree: true });
+})();
+
+
+
