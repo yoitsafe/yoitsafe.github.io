@@ -759,5 +759,155 @@ window.ENG_MODULES.push(
   obs.observe(document.documentElement, { childList: true, subtree: true });
 })();
 
+/* ==========================================================================
+   E005 // Interactive Digital Logic Gate & Truth-Table Simulator
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  const GATES = {
+    AND:  { fn: (a, b) => a & b, expr: 'Q = A · B' },
+    OR:   { fn: (a, b) => a | b, expr: 'Q = A + B' },
+    XOR:  { fn: (a, b) => a ^ b, expr: 'Q = A ⊕ B' },
+    NAND: { fn: (a, b) => (a & b) ^ 1, expr: 'Q = ¬(A · B)' },
+    NOR:  { fn: (a, b) => (a | b) ^ 1, expr: 'Q = ¬(A + B)' },
+    XNOR: { fn: (a, b) => (a ^ b) ^ 1, expr: 'Q = ¬(A ⊕ B)' }
+  };
+
+  let gState = { gate: 'XOR', A: 1, B: 0 };
+
+  function mountLogicSandbox() {
+    const txt = document.body.innerText || '';
+    if (!txt.includes('E005') && !txt.includes('Schematics & Symbol Decoder')) return;
+    if (document.getElementById('e005-logic-box')) return;
+
+    const host =
+      document.querySelector('#workspace-center') ||
+      document.querySelector('.workspace-main') ||
+      document.querySelector('main');
+    if (!host) return;
+
+    const box = document.createElement('div');
+    box.id = 'e005-logic-box';
+    box.style.cssText =
+      'margin:14px 0;padding:14px;background:rgba(15,23,42,0.94);border:1px solid rgba(56,189,248,0.35);border-radius:8px;font-family:"JetBrains Mono",monospace;color:#e2e8f0;';
+
+    box.innerHTML =
+      '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">' +
+        '<span style="font-size:12px;font-weight:700;color:#38bdf8;">E005 // INTERACTIVE LOGIC GATE & SIGNAL SANDBOX</span>' +
+        '<div id="e005-gate-btns" style="display:flex;flex-wrap:wrap;gap:4px;"></div>' +
+      '</div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:center;">' +
+        '<div style="background:#060b14;border:1px solid rgba(56,189,248,0.25);border-radius:6px;padding:10px;">' +
+          '<div style="display:flex;gap:8px;margin-bottom:8px;">' +
+            '<button id="e005-tog-a" style="flex:1;padding:6px;border-radius:4px;cursor:pointer;font-family:\'JetBrains Mono\',monospace;font-weight:700;"></button>' +
+            '<button id="e005-tog-b" style="flex:1;padding:6px;border-radius:4px;cursor:pointer;font-family:\'JetBrains Mono\',monospace;font-weight:700;"></button>' +
+          '</div>' +
+          '<canvas id="e005-canvas" style="width:100%;height:140px;display:block;"></canvas>' +
+        '</div>' +
+        '<div id="e005-truth" style="background:#060b14;border:1px solid rgba(56,189,248,0.25);border-radius:6px;padding:10px;font-size:11px;"></div>' +
+      '</div>';
+
+    host.prepend(box);
+
+    const gateBtns = box.querySelector('#e005-gate-btns');
+    const togA = box.querySelector('#e005-tog-a');
+    const togB = box.querySelector('#e005-tog-b');
+    const truthDiv = box.querySelector('#e005-truth');
+    const canvas = box.querySelector('#e005-canvas');
+    const ctx = canvas.getContext('2d');
+
+    Object.keys(GATES).forEach(g => {
+      const btn = document.createElement('button');
+      btn.textContent = g;
+      btn.dataset.gate = g;
+      btn.style.cssText = 'padding:4px 8px;border-radius:4px;cursor:pointer;font-family:"JetBrains Mono",monospace;font-size:10px;border:1px solid rgba(56,189,248,0.35);';
+      btn.onclick = () => { gState.gate = g; render(); };
+      gateBtns.appendChild(btn);
+    });
+
+    togA.onclick = () => { gState.A ^= 1; render(); };
+    togB.onclick = () => { gState.B ^= 1; render(); };
+
+    function render() {
+      const spec = GATES[gState.gate];
+      const Q = spec.fn(gState.A, gState.B);
+
+      gateBtns.querySelectorAll('button').forEach(b => {
+        const active = b.dataset.gate === gState.gate;
+        b.style.background = active ? '#0284c7' : 'rgba(30,41,59,0.9)';
+        b.style.color = active ? '#fff' : '#94a3b8';
+      });
+
+      togA.textContent = 'INPUT A: ' + gState.A + (gState.A ? ' (HIGH)' : ' (LOW)');
+      togA.style.background = gState.A ? 'rgba(52,211,153,0.2)' : 'rgba(30,41,59,0.8)';
+      togA.style.border = gState.A ? '1px solid #34d399' : '1px solid #475569';
+      togA.style.color = gState.A ? '#34d399' : '#94a3b8';
+
+      togB.textContent = 'INPUT B: ' + gState.B + (gState.B ? ' (HIGH)' : ' (LOW)');
+      togB.style.background = gState.B ? 'rgba(52,211,153,0.2)' : 'rgba(30,41,59,0.8)';
+      togB.style.border = gState.B ? '1px solid #34d399' : '1px solid #475569';
+      togB.style.color = gState.B ? '#34d399' : '#94a3b8';
+
+      // Truth table
+      const rows = [[0, 0], [0, 1], [1, 0], [1, 1]];
+      truthDiv.innerHTML =
+        '<div style="color:#38bdf8;font-weight:700;margin-bottom:6px;">' + gState.gate + ' // ' + spec.expr + '</div>' +
+        '<table style="width:100%;border-collapse:collapse;text-align:center;">' +
+          '<tr style="color:#64748b;border-bottom:1px solid rgba(148,163,184,0.2);"><th>A</th><th>B</th><th>Q</th></tr>' +
+          rows.map(r => {
+            const out = spec.fn(r[0], r[1]);
+            const match = r[0] === gState.A && r[1] === gState.B;
+            return '<tr style="background:' + (match ? 'rgba(56,189,248,0.18)' : 'transparent') + ';color:' + (match ? '#38bdf8' : '#cbd5e1') + ';font-weight:' + (match ? '700' : '400') + ';">' +
+              '<td style="padding:4px;">' + r[0] + '</td><td>' + r[1] + '</td><td style="color:' + (out ? '#34d399' : '#f87171') + ';">' + out + '</td></tr>';
+          }).join('') +
+        '</table>';
+
+      // Gate schematic canvas
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      const w = Math.max(220, rect.width || 260);
+      const h = 140;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+
+      const gx = w * 0.42, gy = h * 0.5;
+      // Wires
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = gState.A ? '#34d399' : '#475569';
+      ctx.beginPath(); ctx.moveTo(16, gy - 22); ctx.lineTo(gx - 22, gy - 22); ctx.stroke();
+
+      ctx.strokeStyle = gState.B ? '#34d399' : '#475569';
+      ctx.beginPath(); ctx.moveTo(16, gy + 22); ctx.lineTo(gx - 22, gy + 22); ctx.stroke();
+
+      ctx.strokeStyle = Q ? '#34d399' : '#f87171';
+      ctx.beginPath(); ctx.moveTo(gx + 34, gy); ctx.lineTo(w - 28, gy); ctx.stroke();
+
+      // Gate body
+      ctx.fillStyle = 'rgba(30,41,59,0.95)';
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2;
+      ctx.fillRect(gx - 22, gy - 32, 50, 64);
+      ctx.strokeRect(gx - 22, gy - 32, 50, 64);
+
+      if (gState.gate.startsWith('N') || gState.gate === 'XNOR') {
+        ctx.beginPath(); ctx.arc(gx + 33, gy, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '700 11px "JetBrains Mono", monospace';
+      ctx.fillText(gState.gate, gx - 14, gy + 4);
+      ctx.fillStyle = Q ? '#34d399' : '#f87171';
+      ctx.fillText('Q=' + Q, w - 26, gy + 4);
+    }
+
+    render();
+  }
+
+  const obs = new MutationObserver(mountLogicSandbox);
+  obs.observe(document.documentElement, { childList: true, subtree: true });
+})();
 
 
