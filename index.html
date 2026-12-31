@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+
   <header class="hud-header">
     <div class="hud-header-inner">
       <button onclick="navigate('home')" class="brand-btn mono">
@@ -16,9 +17,9 @@
 
       <nav class="hud-nav">
         <button onclick="navigate('home')" id="nav-home" class="nav-btn active-nav">[ HOME ]</button>
-        <a data-link="linkedin" href="#" target="_blank" rel="noopener">LINKEDIN ↗</a>
         <button onclick="navigate('lab')" id="nav-lab" class="nav-btn">LAB</button>
         <button onclick="navigate('prj')" id="nav-prj" class="nav-btn">PRJ-001</button>
+        <button onclick="navigate('fitness')" id="nav-fitness" class="nav-btn">FITNESS</button>
         <button onclick="navigate('resume')" id="nav-resume" class="nav-btn">RESUME</button>
       </nav>
 
@@ -42,7 +43,7 @@
             <span class="text-cyan">SMARTER</span>
           </h1>
           <p class="home-subtitle">
-            Self-studying mechanical &amp; electrical systems, scientific computing, languages, and music theory — built with interactive visual simulators, zero-quiz foundational lessons, and live telemetry.
+            Self-studying mechanical &amp; electrical systems, scientific computing, languages, and music theory — built with interactive visual simulators, university-grade syllabi, and live telemetry.
           </p>
           <div class="home-actions">
             <button onclick="navigate('lab')" class="btn-primary">ENTER LAB →</button>
@@ -50,20 +51,29 @@
           </div>
         </div>
 
-        <div class="globe-stage">
+        <div class="globe-stage" style="flex-direction: column; gap: 10px;">
           <div class="globe-telemetry-top">
             <span>ORBITAL // LEO TELEMETRY</span>
-            <span>INC: 51.6° // ALT: 408 KM</span>
+            <span>DRAG TO ROTATE</span>
           </div>
-          <canvas id="globeCanvas" width="380" height="380"></canvas>
-          <div class="globe-telemetry-bottom">
-            <span>GROUND TRACK: ACTIVE</span>
-            <span>FRAME // 0001</span>
+          <canvas id="globeCanvas" width="380" height="360"></canvas>
+          <div class="tz-strip mono">
+            <div class="tz-box">
+              <span class="text-muted">EST // WASHINGTON D.C.</span>
+              <strong id="tz-est" class="text-cyan">--:--:--</strong>
+            </div>
+            <div class="tz-box">
+              <span class="text-muted">CST // AUSTIN</span>
+              <strong id="tz-cst" class="text-amber">--:--:--</strong>
+            </div>
+            <div class="tz-box">
+              <span class="text-muted">PST // SAN DIEGO</span>
+              <strong id="tz-pst" class="text-emerald">--:--:--</strong>
+            </div>
           </div>
         </div>
       </div>
       <div class="grid-3">
-        <!-- Card 1: Latest Experiment -->
         <div class="hud-box card-flex">
           <div>
             <div class="hud-box-header">
@@ -81,7 +91,6 @@
           </div>
         </div>
 
-        <!-- Card 2: PRJ-001 Snapshot -->
         <div class="hud-box card-flex">
           <div>
             <div class="hud-box-header">
@@ -109,7 +118,6 @@
           </div>
         </div>
 
-        <!-- Card 3: Channels -->
         <div class="hud-box card-flex">
           <div>
             <div class="hud-box-header">
@@ -152,7 +160,7 @@
           <div class="mono text-cyan" style="font-size: 12px; letter-spacing: 0.2em;">ENGINEER 0001 // INTERACTIVE LAB</div>
           <h1 style="font-size: 38px; font-weight: 900; margin-top: 4px;">TRAINING WORKSPACES</h1>
           <p class="text-secondary" style="font-size: 14px; margin-top: 8px; max-width: 680px;">
-            <strong class="text-cyan">LEARN</strong> starts from zero with visual simulators and zero quiz questions. <strong class="text-white">EXPLORE</strong> gives quick reference principles. <strong class="text-amber">TEST</strong> runs multi-step scenarios with mistake replay.
+            <strong class="text-cyan">LEARN</strong> jumps straight into any university lecture unit with interactive simulators. <strong class="text-white">EXPLORE</strong> gives textbook equation sheets. <strong class="text-amber">TEST</strong> runs randomized problem sets with mistake replay.
           </p>
         </div>
         <div style="display: flex; flex-wrap: wrap; gap: 8px;">
@@ -183,7 +191,7 @@
         </div>
       </div>
 
-      <div class="hud-box" style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding: 14px 20px; margin-bottom: 24px; font-size: 12px;" class="mono">
+      <div class="hud-box" style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding: 14px 20px; margin-bottom: 24px; font-size: 12px;">
         <div class="mono text-emerald">● TELEMETRY FEED ONLINE</div>
         <div class="mono text-muted">SOURCE // <span id="tel-source" class="text-white">BROWSER LOCALSTORAGE</span></div>
         <div class="mono text-muted">SESSIONS // <span id="tel-sessions" class="text-cyan">0</span></div>
@@ -268,7 +276,12 @@
         <div id="heatmap-grid" class="heatmap-grid"></div>
       </div>
     </section>
-    <!-- VIEW 4: RESUME (CASE FILES) -->
+
+    <!-- VIEW 4: FITNESS (BIOMETRIC CALORIE & WORKOUT FREQUENCY TRACKER) -->
+    <section id="view-fitness" class="page-view">
+      <div id="fitness-root"></div>
+    </section>
+    <!-- VIEW 5: RESUME (CASE FILES) -->
     <section id="view-resume" class="page-view">
       <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; border-bottom: 1px solid #1c2638; padding-bottom: 24px; margin-bottom: 32px;">
         <div>
@@ -396,8 +409,8 @@
 
   <!-- FULL-SCREEN 3-COLUMN INTERACTIVE WORKSPACE -->
   <div id="workspaceOverlay" class="workspace-overlay hidden">
-      <div class="ws-topbar">
-      <div style="display: flex; align-items: center; gap: 14px;">
+    <div class="ws-topbar">
+      <div style="display: flex; align-items: center; gap: 12px;">
         <button onclick="closeWorkspace()" class="btn-outline-cyan" style="padding: 6px 12px;">← LAB</button>
         <button onclick="navigate('home')" style="padding: 6px 12px;">[ HOME ]</button>
         <div>
@@ -416,7 +429,7 @@
         <button id="ws-fe-btn" onclick="toggleWsFeDrawer()" class="hidden text-amber">FE HANDBOOK</button>
       </div>
     </div>
-    
+
     <div id="ws-fe-drawer" class="hidden" style="background: rgba(251,191,36,0.08); border-bottom: 1px solid rgba(251,191,36,0.35); padding: 12px 24px; font-family: var(--font-mono); font-size: 12px; color: #fde68a;">
       <strong>FE EQUATIONS:</strong> v² = v₀² + 2a(s − s₀) | T = Iα | τ_RC = RC | η_Carnot = 1 − T_L/T_H | A₁V₁ = A₂V₂ | δ = PL/(AE)
     </div>
@@ -443,6 +456,8 @@
   <script src="syllabi-semester.js"></script>
   <script src="world-map.js"></script>
   <script src="math-code-engine.js"></script>
+  <script src="fitness.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
+
