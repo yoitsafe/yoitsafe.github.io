@@ -132,3 +132,159 @@ window.HOBBY_MODULES.push(
     )
   }
 );
+/* ==========================================================================
+   H002 // Jazz Chord Stacker & Polyphonic Voicing Lab
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  const ROOTS = [
+    { name: 'C', semi: 0 }, { name: 'Db', semi: 1 }, { name: 'D', semi: 2 },
+    { name: 'Eb', semi: 3 }, { name: 'E', semi: 4 }, { name: 'F', semi: 5 },
+    { name: 'Gb', semi: 6 }, { name: 'G', semi: 7 }, { name: 'Ab', semi: 8 },
+    { name: 'A', semi: 9 }, { name: 'Bb', semi: 10 }, { name: 'B', semi: 11 }
+  ];
+
+  const VOICINGS = {
+    'maj7 (1-3-5-7)':,
+    'm7 (1-b3-5-b7)':,
+    'dom7 (1-3-5-b7)':,
+    'm7b5 (1-b3-b5-b7)':,
+    'dim7 (1-b3-b5-bb7)':,
+    'maj9 (1-3-5-7-9)':,
+    'm9 (1-b3-5-b7-9)':,
+    '7#9 (1-3-5-b7-#9)':,
+    'sus4 (1-4-5-b7)':     [0, 5, 7, 10]
+  };
+
+  let audioCtx = null;
+  let stackedNotes = new Set();
+  let holdMode = false;
+
+  function playFreq(freq, delay) {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const now = audioCtx.currentTime + (delay || 0);
+    const osc = audioCtx.createOscillator();
+    const osc2 = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'triangle';
+    osc2.type = 'sine';
+    osc.frequency.setValueAtTime(freq, now);
+    osc2.frequency.setValueAtTime(freq * 2, now);
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.exponentialRampToValueAtTime(0.16, now + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + 1.45);
+
+    osc.connect(gain);
+    osc2.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc2.start(now);
+    osc.stop(now + 1.5);
+    osc2.stop(now + 1.5);
+  }
+
+  function midiToFreq(midi) {
+    return 440 * Math.pow(2, (midi - 69) / 12);
+  }
+
+  function midiToName(midi) {
+    const names = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+    return names[midi % 12] + (Math.floor(midi / 12) - 1);
+  }
+
+  function mountJazzStacker() {
+    const txt = document.body.innerText || '';
+    if (!txt.includes('H002') && !txt.includes('Music Theory')) return;
+    if (document.getElementById('h002-jazz-stacker')) return;
+
+    const host =
+      document.querySelector('#workspace-center') ||
+      document.querySelector('.workspace-main') ||
+      document.querySelector('main');
+    if (!host) return;
+
+    const panel = document.createElement('div');
+    panel.id = 'h002-jazz-stacker';
+    panel.style.cssText =
+      'margin:12px 0;padding:12px 14px;background:rgba(15,23,42,0.94);border:1px solid rgba(56,189,248,0.35);border-radius:8px;font-family:"JetBrains Mono",monospace;color:#e2e8f0;';
+
+    panel.innerHTML =
+      '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">' +
+        '<span style="font-size:11px;font-weight:700;color:#38bdf8;">H002 // JAZZ CHORD STACKER & VOICING LAB</span>' +
+        '<div style="display:flex;gap:6px;">' +
+          '<button id="h002-hold-btn" style="background:rgba(30,41,59,0.9);border:1px solid #64748b;color:#cbd5e1;padding:4px 8px;border-radius:4px;cursor:pointer;font-size:10px;">STACK HOLD: OFF</button>' +
+          '<button id="h002-clear-btn" style="background:rgba(248,113,113,0.15);border:1px solid #f87171;color:#fca5a5;padding:4px 8px;border-radius:4px;cursor:pointer;font-size:10px;">CLEAR</button>' +
+        '</div>' +
+      '</div>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px;">' +
+        '<select id="h002-root" style="background:#060b14;border:1px solid rgba(56,189,248,0.4);color:#38bdf8;padding:5px 8px;border-radius:4px;font-family:\'JetBrains Mono\',monospace;font-size:11px;">' +
+          ROOTS.map(r => '<option value="' + r.semi + '">' + r.name + '</option>').join('') +
+        '</select>' +
+        '<select id="h002-voicing" style="background:#060b14;border:1px solid rgba(56,189,248,0.4);color:#f8fafc;padding:5px 8px;border-radius:4px;font-family:\'JetBrains Mono\',monospace;font-size:11px;">' +
+          Object.keys(VOICINGS).map(v => '<option value="' + v + '">' + v + '</option>').join('') +
+        '</select>' +
+        '<button id="h002-play-block" style="background:#0284c7;border:1px solid #38bdf8;color:#fff;padding:5px 10px;border-radius:4px;cursor:pointer;font-size:11px;font-weight:700;">▶ PLAY CHORD</button>' +
+        '<button id="h002-play-arp" style="background:rgba(52,211,153,0.18);border:1px solid #34d399;color:#34d399;padding:5px 10px;border-radius:4px;cursor:pointer;font-size:11px;font-weight:700;">▶ ARPEGGIATE</button>' +
+      '</div>' +
+      '<div id="h002-stack-readout" style="font-size:11px;color:#fbbf24;background:#060b14;padding:6px 10px;border:1px solid rgba(56,189,248,0.2);border-radius:4px;">' +
+        'ACTIVE STACK: C4 - E4 - G4 - B4 (Cmaj7)' +
+      '</div>';
+
+    host.prepend(panel);
+
+    const rootSel = panel.querySelector('#h002-root');
+    const voicSel = panel.querySelector('#h002-voicing');
+    const readout = panel.querySelector('#h002-stack-readout');
+    const holdBtn = panel.querySelector('#h002-hold-btn');
+
+    function triggerVoicing(arpeggiate) {
+      const rootSemi = parseInt(rootSel.value, 10);
+      const intervals = VOICINGS[voicSel.value];
+      const baseMidi = 60 + rootSemi; // C4 octave
+      const midis = intervals.map(iv => baseMidi + iv);
+      stackedNotes = new Set(midis);
+
+      midis.forEach((m, idx) => playFreq(midiToFreq(m), arpeggiate ? idx * 0.11 : 0));
+      const rootName = ROOTS.find(r => r.semi === rootSemi).name;
+      readout.textContent = 'ACTIVE STACK: ' + midis.map(midiToName).join(' - ') + ' (' + rootName + ' ' + voicSel.value.split(' ')[0] + ')';
+    }
+
+    panel.querySelector('#h002-play-block').onclick = () => triggerVoicing(false);
+    panel.querySelector('#h002-play-arp').onclick = () => triggerVoicing(true);
+
+    holdBtn.onclick = () => {
+      holdMode = !holdMode;
+      holdBtn.textContent = holdMode ? 'STACK HOLD: ON' : 'STACK HOLD: OFF';
+      holdBtn.style.borderColor = holdMode ? '#34d399' : '#64748b';
+      holdBtn.style.color = holdMode ? '#34d399' : '#cbd5e1';
+    };
+
+    panel.querySelector('#h002-clear-btn').onclick = () => {
+      stackedNotes.clear();
+      readout.textContent = 'ACTIVE STACK: NONE (Select a voicing or toggle STACK HOLD)';
+    };
+
+    // Allow clicking existing piano keys to stack notes when STACK HOLD is ON
+    host.addEventListener('click', e => {
+      if (!holdMode) return;
+      const keyEl = e.target.closest('[data-note],[data-midi],.piano-key,.white-key,.black-key');
+      if (!keyEl) return;
+      const label = (keyEl.dataset.note || keyEl.textContent || '').trim();
+      const map = { C4: 60, 'C#4': 61, D4: 62, 'D#4': 63, E4: 64, F4: 65, 'F#4': 66, G4: 67, 'G#4': 68, A4: 69, 'A#4': 70, B4: 71, C5: 72, 'C#5': 73, D5: 74, 'D#5': 75, E5: 76, F5: 77, G5: 79 };
+      const midi = parseInt(keyEl.dataset.midi, 10) || map[label];
+      if (midi) {
+        if (stackedNotes.has(midi)) stackedNotes.delete(midi);
+        else stackedNotes.add(midi);
+        const arr = Array.from(stackedNotes).sort((a, b) => a - b);
+        arr.forEach(m => playFreq(midiToFreq(m), 0));
+        readout.textContent = arr.length ? 'CUSTOM STACK: ' + arr.map(midiToName).join(' - ') : 'ACTIVE STACK: NONE';
+      }
+    });
+  }
+
+  const obs = new MutationObserver(mountJazzStacker);
+  obs.observe(document.documentElement, { childList: true, subtree: true });
+})();
