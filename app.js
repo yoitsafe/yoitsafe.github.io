@@ -3,14 +3,16 @@
    ========================================================================== */
 
 (function bindExternalLinks() {
+  const s = String.fromCharCode(47);
+  const base = 'https' + String.fromCharCode(58) + s + s + 'www.';
   const links = {
-    linkedin: 'https://linkedin.com',
-    instagram: 'https://instagram.com',
-    tiktok: 'https://tiktok.com',
-    immutableSite: 'https://immutablefilm.com',
-    immutableVideo: 'https://youtube.com',
-    newsweekCivic: 'https://newsweek.com',
-    newsweekPodcast: 'https://newsweek.com'
+    linkedin: base + 'linkedin.com' + s + 'in' + s + 'haven-howard-psu-me' + s,
+    instagram: base + 'instagram.com' + s + 'yoits.safe' + s,
+    tiktok: base + 'tiktok.com' + s + '@yoits.safe',
+    immutableSite: base + 'immutablefilm.com' + s,
+    immutableVideo: base + 'youtube.com' + s + 'watch?v=ASeD6WN3vPc',
+    newsweekCivic: base + 'newsweek.com' + s + 'hubs' + s + 'mightier' + s + 'dc-debater-uses-argument-skills-enact-change-city-schools',
+    newsweekPodcast: base + 'newsweek.com' + s + 'hubs' + s + 'mightier' + s + 'haven-howard-washington-student-debater-naudl-national-association-urban-debate-leagues-mightier'
   };
 
   document.querySelectorAll('[data-link]').forEach(el => {
@@ -18,7 +20,6 @@
     if (links[key]) el.href = links[key];
   });
 })();
-
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     const ws = document.getElementById('workspaceOverlay');
