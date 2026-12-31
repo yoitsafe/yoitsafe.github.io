@@ -142,18 +142,22 @@
     });
   }
 })();
-
 let mapRegionFilter = 'ALL';
 let mapSearchQuery = '';
 let mapSelectedCountry = null;
 let mapTargetCountry = null;
-let mapFeedbackMsg = 'Click any beacon to inspect country & capital.';
+let mapFeedbackMsg = 'Click any beacon or zoom in to inspect country & capital.';
+let mapZoom = 1.0;
+let mapPanX = 0;
+let mapPanY = 0;
 
 window.addEventListener('DOMContentLoaded', () => {
   const prevDraw = drawInteractiveSim;
   drawInteractiveSim = function(centerEl) {
     if (currentMod && currentMod.id === 'L004') {
       stopSimAnimation();
+      centerEl.querySelectorAll('.sim-active-box').forEach(el => el.remove());
+
       const allCountries = currentMod.simConfig.countries;
       const filtered = allCountries.filter(c => {
         const matchReg = mapRegionFilter === 'ALL' || c.region === mapRegionFilter;
@@ -167,21 +171,46 @@ window.addEventListener('DOMContentLoaded', () => {
       }
 
       const box = document.createElement('div');
-      box.className = 'hud-box';
+      box.className = 'hud-box sim-active-box';
       box.style.width = '100%';
       box.style.maxWidth = '740px';
 
+      const topBar = document.createElement('div');
+      topBar.style.display = 'flex';
+      topBar.style.justifyContent = 'space-between';
+      topBar.style.alignItems = 'center';
+      topBar.style.gap = '8px';
+      topBar.style.marginBottom = '10px';
+
       const banner = document.createElement('div');
       banner.className = 'mono';
-      banner.style.fontSize = '14px';
+      banner.style.fontSize = '13px';
       banner.style.fontWeight = '700';
-      banner.style.marginBottom = '10px';
       banner.style.color = currentWsMode === 'test' ? '#fbbf24' : '#22d3ee';
       banner.textContent = currentWsMode === 'test'
         ? mapFeedbackMsg
         : (mapSelectedCountry
             ? mapSelectedCountry.name.toUpperCase() + ' // CAPITAL: ' + mapSelectedCountry.cap + ' (' + mapSelectedCountry.region + ')'
-            : 'WORLD MAP (' + filtered.length + ' NATIONS SHOWN) // CLICK ANY BEACON');
+            : 'WORLD MAP (' + filtered.length + ' NATIONS) // SCROLL OR USE +/- TO ZOOM, DRAG TO PAN');
+
+      const zoomBtns = document.createElement('div');
+      zoomBtns.style.display = 'flex';
+      zoomBtns.style.gap = '4px';
+
+      const zIn = document.createElement('button');
+      zIn.style.padding = '4px 9px'; zIn.textContent = '+';
+      zIn.onclick = () => { mapZoom = Math.min(4.0, +(mapZoom + 0.5).toFixed(1)); renderWorkspace(); };
+
+      const zOut = document.createElement('button');
+      zOut.style.padding = '4px 9px'; zOut.textContent = '−';
+      zOut.onclick = () => { mapZoom = Math.max(1.0, +(mapZoom - 0.5).toFixed(1)); if (mapZoom === 1) { mapPanX = 0; mapPanY = 0; } renderWorkspace(); };
+
+      const zRst = document.createElement('button');
+      zRst.style.padding = '4px 8px'; zRst.style.fontSize = '10px'; zRst.textContent = mapZoom.toFixed(1) + 'x';
+      zRst.onclick = () => { mapZoom = 1.0; mapPanX = 0; mapPanY = 0; renderWorkspace(); };
+
+      zoomBtns.append(zIn, zOut, zRst);
+      topBar.append(banner, zoomBtns);
 
       const canvas = document.createElement('canvas');
       canvas.width = 680;
@@ -189,54 +218,116 @@ window.addEventListener('DOMContentLoaded', () => {
       canvas.style.width = '100%';
       canvas.style.background = '#050811';
       canvas.style.border = '1px solid #1c2638';
-      canvas.style.cursor = 'crosshair';
+      canvas.style.cursor = 'grab';
 
       const ctx = canvas.getContext('2d');
-      ctx.strokeStyle = 'rgba(34, 211, 238, 0.09)';
-      for (let gx = 0; gx <= 680; gx += 56) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, 340); ctx.stroke(); }
-      for (let gy = 0; gy <= 340; gy += 56) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(680, gy); ctx.stroke(); }
 
-      const pt = (x, y) => new Array(x, y);
-      const landMasses = new Array(
-        new Array(pt(58,52), pt(125,45), pt(185,55), pt(205,95), pt(175,135), pt(152,155), pt(176,194), pt(145,180), pt(112,158), pt(96,118), pt(75,78)),
-        new Array(pt(182,192), pt(218,190), pt(256,216), pt(246,268), pt(222,306), pt(198,304), pt(188,248), pt(178,212)),
-        new Array(pt(296,86), pt(335,62), pt(382,62), pt(394,108), pt(376,134), pt(342,130), pt(302,132)),
-        new Array(pt(302,138), pt(358,138), pt(392,148), pt(422,192), pt(402,256), pt(372,282), pt(354,232), pt(336,202), pt(294,186)),
-        new Array(pt(394,62), pt(535,58), pt(602,88), pt(582,156), pt(548,208), pt(512,192), pt(484,182), pt(455,152), pt(412,172), pt(388,136)),
-        new Array(pt(532,238), pt(596,236), pt(604,284), pt(542,282))
-      );
+      function drawMapCanvas() {
+        ctx.clearRect(0, 0, 680, 340);
+        ctx.save();
+        ctx.translate(340 + mapPanX, 170 + mapPanY);
+        ctx.scale(mapZoom, mapZoom);
+        ctx.translate(-340, -170);
 
-      ctx.fillStyle = 'rgba(34, 211, 238, 0.08)';
-      ctx.strokeStyle = 'rgba(34, 211, 238, 0.36)';
-      landMasses.forEach(poly => {
-        ctx.beginPath();
-        poly.forEach(([px, py], i) => { if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); });
-        ctx.closePath(); ctx.fill(); ctx.stroke();
-      });
+        // Coordinate Graticule
+        ctx.strokeStyle = 'rgba(34, 211, 238, 0.08)';
+        ctx.lineWidth = 1 / mapZoom;
+        for (let gx = 0; gx <= 680; gx += 40) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, 340); ctx.stroke(); }
+        for (let gy = 0; gy <= 340; gy += 40) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(680, gy); ctx.stroke(); }
 
-      filtered.forEach(c => {
-        const isSel = mapSelectedCountry && mapSelectedCountry.name === c.name;
-        ctx.fillStyle = isSel ? '#34d399' : '#fbbf24';
-        ctx.beginPath();
-        ctx.arc(c.x, c.y, isSel ? 5.5 : 3.8, 0, Math.PI * 2);
-        ctx.fill();
+        const pt = (x, y) => new Array(x, y);
+        const regions = new Array(
+          new Array(pt(55,48), pt(128,42), pt(186,52), pt(204,92), pt(174,132), pt(148,154), pt(174,195), pt(144,178), pt(110,156), pt(94,116), pt(72,76)),
+          new Array(pt(182,192), pt(218,190), pt(256,216), pt(246,268), pt(222,306), pt(198,304), pt(188,248), pt(178,212)),
+          new Array(pt(296,86), pt(335,62), pt(382,62), pt(394,108), pt(376,134), pt(342,130), pt(302,132)),
+          new Array(pt(302,138), pt(358,138), pt(392,148), pt(422,192), pt(402,256), pt(372,282), pt(354,232), pt(336,202), pt(294,186)),
+          new Array(pt(394,62), pt(535,58), pt(602,88), pt(582,156), pt(548,208), pt(512,192), pt(484,182), pt(455,152), pt(412,172), pt(388,136)),
+          new Array(pt(532,238), pt(596,236), pt(604,284), pt(542,282))
+        );
 
-        if ((currentWsMode !== 'test' && (mapRegionFilter !== 'ALL' || mapSearchQuery)) || isSel) {
-          ctx.fillStyle = '#e2e8f0';
-          ctx.font = '10px JetBrains Mono, monospace';
-          ctx.fillText(c.name, c.x + 7, c.y + 3);
+        ctx.fillStyle = 'rgba(34, 211, 238, 0.09)';
+        ctx.strokeStyle = 'rgba(34, 211, 238, 0.45)';
+        ctx.lineWidth = 1.4 / mapZoom;
+        regions.forEach(poly => {
+          ctx.beginPath();
+          poly.forEach(([px, py], i) => { if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); });
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+        });
+
+        // Draw national boundary mesh lines between neighboring nations
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+        ctx.lineWidth = 0.8 / mapZoom;
+        for (let i = 0; i < filtered.length; i++) {
+          for (let j = i + 1; j < filtered.length; j++) {
+            if (filtered[i].region === filtered[j].region) {
+              const d = Math.hypot(filtered[i].x - filtered[j].x, filtered[i].y - filtered[j].y);
+              if (d < 34) {
+                ctx.beginPath();
+                ctx.moveTo(filtered[i].x, filtered[i].y);
+                ctx.lineTo(filtered[j].x, filtered[j].y);
+                ctx.stroke();
+              }
+            }
+          }
         }
-      });
 
-      canvas.onclick = (e) => {
+        // Country Beacons
+        filtered.forEach(c => {
+          const isSel = mapSelectedCountry && mapSelectedCountry.name === c.name;
+          const r = (isSel ? 5.2 : 3.4) / Math.sqrt(mapZoom);
+          ctx.fillStyle = isSel ? '#34d399' : '#fbbf24';
+          ctx.beginPath();
+          ctx.arc(c.x, c.y, r, 0, Math.PI * 2);
+          ctx.fill();
+
+          const showLabel = (currentWsMode !== 'test' && (mapZoom >= 1.5 || mapRegionFilter !== 'ALL' || mapSearchQuery)) || isSel;
+          if (showLabel) {
+            ctx.fillStyle = isSel ? '#34d399' : '#e2e8f0';
+            ctx.font = (10 / Math.sqrt(mapZoom)) + 'px JetBrains Mono, monospace';
+            ctx.fillText(c.name, c.x + (6 / Math.sqrt(mapZoom)), c.y + (3 / Math.sqrt(mapZoom)));
+          }
+        });
+        ctx.restore();
+      }
+      drawMapCanvas();
+
+      // Mouse Wheel Zoom
+      canvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        mapZoom = e.deltaY < 0
+          ? Math.min(4.0, +(mapZoom + 0.25).toFixed(2))
+          : Math.max(1.0, +(mapZoom - 0.25).toFixed(2));
+        if (mapZoom === 1) { mapPanX = 0; mapPanY = 0; }
+        zRst.textContent = mapZoom.toFixed(1) + 'x';
+        drawMapCanvas();
+      }, { passive: false });
+
+      // Drag to Pan vs Click to Select Country
+      let dragging = false, moved = false, startX = 0, startY = 0;
+      canvas.onmousedown = (e) => { dragging = true; moved = false; startX = e.clientX; startY = e.clientY; canvas.style.cursor = 'grabbing'; };
+      canvas.onmousemove = (e) => {
+        if (!dragging) return;
+        const dx = e.clientX - startX, dy = e.clientY - startY;
+        if (Math.hypot(dx, dy) > 4) moved = true;
+        startX = e.clientX; startY = e.clientY;
+        mapPanX += dx; mapPanY += dy;
+        drawMapCanvas();
+      };
+      canvas.onmouseup = (e) => {
+        dragging = false;
+        canvas.style.cursor = 'grab';
+        if (moved) return;
+
         const rect = canvas.getBoundingClientRect();
-        const clickX = (e.clientX - rect.left) * (canvas.width / rect.width);
-        const clickY = (e.clientY - rect.top) * (canvas.height / rect.height);
+        const rawX = (e.clientX - rect.left) * (canvas.width / rect.width);
+        const rawY = (e.clientY - rect.top) * (canvas.height / rect.height);
+        const worldX = (rawX - 340 - mapPanX) / mapZoom + 340;
+        const worldY = (rawY - 170 - mapPanY) / mapZoom + 170;
 
         let nearest = null;
-        let minDist = 18;
+        let minDist = 16 / Math.sqrt(mapZoom);
         filtered.forEach(c => {
-          const d = Math.hypot(c.x - clickX, c.y - clickY);
+          const d = Math.hypot(c.x - worldX, c.y - worldY);
           if (d < minDist) { minDist = d; nearest = c; }
         });
         if (!nearest) return;
@@ -275,7 +366,14 @@ window.addEventListener('DOMContentLoaded', () => {
         b.style.fontSize = '10px';
         if (mapRegionFilter === reg) b.className = 'btn-primary';
         b.textContent = reg.toUpperCase();
-        b.onclick = () => { mapRegionFilter = reg; mapTargetCountry = null; renderWorkspace(); };
+        b.onclick = () => {
+          mapRegionFilter = reg;
+          mapTargetCountry = null;
+          mapZoom = reg === 'ALL' ? 1.0 : 1.6;
+          mapPanX = 0;
+          mapPanY = 0;
+          renderWorkspace();
+        };
         regRow.appendChild(b);
       });
 
@@ -283,23 +381,17 @@ window.addEventListener('DOMContentLoaded', () => {
       searchInput.type = 'text';
       searchInput.placeholder = 'Filter country or capital...';
       searchInput.value = mapSearchQuery;
-      searchInput.style.background = '#060911';
-      searchInput.style.border = '1px solid #2e405e';
-      searchInput.style.color = '#f8fafc';
-      searchInput.style.padding = '5px 10px';
-      searchInput.style.fontSize = '12px';
-      searchInput.style.fontFamily = 'JetBrains Mono, monospace';
+      searchInput.style.cssText = 'background:#060911;border:1px solid #2e405e;color:#f8fafc;padding:5px 10px;font-size:12px;font-family:JetBrains Mono,monospace;';
       searchInput.oninput = (e) => {
         mapSearchQuery = e.target.value.trim().toLowerCase();
         renderWorkspace();
       };
 
       controlsBar.append(regRow, searchInput);
-      box.append(banner, canvas, controlsBar);
-      centerEl.appendChild(box);
+      box.append(topBar, canvas, controlsBar);
+      centerEl.prepend(box);
       return;
     }
     prevDraw(centerEl);
   };
 });
-
