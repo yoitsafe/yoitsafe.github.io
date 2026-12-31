@@ -386,3 +386,127 @@ window.ENG_MODULES.push(
     )
   }
 );
+/* ==========================================================================
+   E003 // Interactive Saturated Steam-Table & Quality (x) Interpolator
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  // Saturated Water Table indexed by Pressure P (kPa) -> [Tsat(C), vf, vg, hf, hg, sf, sg]
+  const STEAM_TABLE = [
+    { P: 10,   T: 45.81,  vf: 0.001010, vg: 14.670, hf: 191.81,  hg: 2583.9, sf: 0.6492, sg: 8.1488 },
+    { P: 50,   T: 81.32,  vf: 0.001030, vg: 3.2403, hf: 340.54,  hg: 2645.2, sf: 1.0912, sg: 7.5931 },
+    { P: 100,  T: 99.61,  vf: 0.001043, vg: 1.6941, hf: 417.51,  hg: 2675.0, sf: 1.3028, sg: 7.3589 },
+    { P: 101.3,T: 99.97,  vf: 0.001043, vg: 1.6734, hf: 419.06,  hg: 2675.6, sf: 1.3069, sg: 7.3542 },
+    { P: 200,  T: 120.21, vf: 0.001061, vg: 0.8858, hf: 504.71,  hg: 2706.3, sf: 1.5302, sg: 7.1270 },
+    { P: 500,  T: 151.83, vf: 0.001093, vg: 0.3748, hf: 640.09,  hg: 2748.1, sf: 1.8604, sg: 6.8207 },
+    { P: 1000, T: 179.88, vf: 0.001127, vg: 0.1944, hf: 762.51,  hg: 2777.1, sf: 2.1381, sg: 6.5850 },
+    { P: 2000, T: 212.38, vf: 0.001177, vg: 0.0996, hf: 908.47,  hg: 2798.3, sf: 2.4467, sg: 6.3390 },
+    { P: 5000, T: 263.94, vf: 0.001286, vg: 0.0394, hf: 1154.5,  hg: 2794.2, sf: 2.9207, sg: 5.9737 },
+    { P: 10000,T: 311.00, vf: 0.001452, vg: 0.0180, hf: 1407.8,  hg: 2725.5, sf: 3.3603, sg: 5.6159 }
+  ];
+
+  function interpRow(P) {
+    if (P <= STEAM_TABLE[0].P) return STEAM_TABLE[0];
+    if (P >= STEAM_TABLE[STEAM_TABLE.length - 1].P) return STEAM_TABLE[STEAM_TABLE.length - 1];
+    for (let i = 0; i < STEAM_TABLE.length - 1; i++) {
+      const a = STEAM_TABLE[i];
+      const b = STEAM_TABLE[i + 1];
+      if (P >= a.P && P <= b.P) {
+        const f = (P - a.P) / (b.P - a.P);
+        const lerp = (k) => a[k] + f * (b[k] - a[k]);
+        return {
+          P,
+          T: lerp('T'),
+          vf: lerp('vf'),
+          vg: lerp('vg'),
+          hf: lerp('hf'),
+          hg: lerp('hg'),
+          sf: lerp('sf'),
+          sg: lerp('sg')
+        };
+      }
+    }
+    return STEAM_TABLE[2];
+  }
+
+  function mountSteamCalc() {
+    const pageText = document.body.innerText || '';
+    if (!pageText.includes('E003') && !pageText.includes('Thermodynamics')) return;
+    if (document.getElementById('e003-steam-calc')) return;
+
+    const host =
+      document.querySelector('#workspace-center') ||
+      document.querySelector('.workspace-main') ||
+      document.querySelector('.drawer-body') ||
+      document.querySelector('main');
+    if (!host) return;
+
+    const box = document.createElement('div');
+    box.id = 'e003-steam-calc';
+    box.style.cssText =
+      'margin:14px 0;padding:14px;background:rgba(15,23,42,0.92);border:1px solid rgba(56,189,248,0.35);border-radius:8px;font-family:"JetBrains Mono",monospace;color:#e2e8f0;';
+
+    box.innerHTML =
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">' +
+        '<span style="font-size:12px;font-weight:700;color:#38bdf8;">E003 // SATURATED STEAM-TABLE & QUALITY INTERPOLATOR</span>' +
+        '<span style="font-size:10px;color:#94a3b8;">y = y_f + x·y_fg</span>' +
+      '</div>' +
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:12px;">' +
+        '<div>' +
+          '<label style="display:block;font-size:10px;color:#94a3b8;margin-bottom:4px;">PRESSURE P (kPa): <strong id="e003-p-val" style="color:#38bdf8;">100</strong></label>' +
+          '<input id="e003-p-in" type="number" min="10" max="10000" step="10" value="100" style="width:100%;padding:6px;background:#060b14;border:1px solid rgba(56,189,248,0.4);color:#f8fafc;border-radius:4px;font-family:\'JetBrains Mono\',monospace;">' +
+        '</div>' +
+        '<div>' +
+          '<label style="display:block;font-size:10px;color:#94a3b8;margin-bottom:4px;">QUALITY x (0 to 1): <strong id="e003-x-val" style="color:#fbbf24;">0.50</strong></label>' +
+          '<input id="e003-x-in" type="range" min="0" max="1" step="0.01" value="0.50" style="width:100%;margin-top:6px;">' +
+        '</div>' +
+      '</div>' +
+      '<div id="e003-steam-out" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;font-size:11px;"></div>';
+
+    host.prepend(box);
+
+    const pIn = box.querySelector('#e003-p-in');
+    const xIn = box.querySelector('#e003-x-in');
+    const pVal = box.querySelector('#e003-p-val');
+    const xVal = box.querySelector('#e003-x-val');
+    const out = box.querySelector('#e003-steam-out');
+
+    function update() {
+      const P = Math.max(10, Math.min(10000, parseFloat(pIn.value) || 100));
+      const x = Math.max(0, Math.min(1, parseFloat(xIn.value) || 0));
+      pVal.textContent = P.toFixed(1);
+      xVal.textContent = x.toFixed(2);
+
+      const r = interpRow(P);
+      const v = r.vf + x * (r.vg - r.vf);
+      const h = r.hf + x * (r.hg - r.hf);
+      const s = r.sf + x * (r.sg - r.sf);
+      const u = h - P * v;
+
+      const cards = [
+        ['T_sat', r.T.toFixed(2) + ' °C', '#38bdf8'],
+        ['Specific Vol (v)', v.toFixed(5) + ' m³/kg', '#e2e8f0'],
+        ['Enthalpy (h)', h.toFixed(1) + ' kJ/kg', '#34d399'],
+        ['Internal Energy (u)', u.toFixed(1) + ' kJ/kg', '#fbbf24'],
+        ['Entropy (s)', s.toFixed(4) + ' kJ/kg·K', '#c084fc']
+      ];
+
+      out.innerHTML = cards
+        .map(c =>
+          '<div style="background:#060b14;padding:8px;border:1px solid rgba(56,189,248,0.2);border-radius:4px;">' +
+            '<div style="font-size:10px;color:#64748b;">' + c[0] + '</div>' +
+            '<div style="font-size:13px;font-weight:700;color:' + c[2] + ';margin-top:2px;">' + c[1] + '</div>' +
+          '</div>'
+        )
+        .join('');
+    }
+
+    pIn.addEventListener('input', update);
+    xIn.addEventListener('input', update);
+    update();
+  }
+
+  const obs = new MutationObserver(mountSteamCalc);
+  obs.observe(document.documentElement, { childList: true, subtree: true });
+})();
