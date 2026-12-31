@@ -1993,3 +1993,98 @@ if (typeof renderTelemetry === 'function') renderTelemetry();
   window.addEventListener('hashchange', syncWorkspaceWidgets);
   window.addEventListener('click', () => setTimeout(syncWorkspaceWidgets, 50));
 })();
+/* ==========================================================================
+   HOME HERO // Dynamic "Latest Experiment" Quick-Resume Sync
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  const MODULE_META = {
+    E001: { title: 'Machine Dynamics', desc: 'Spring-mass-damper telemetry, four-bar kinematics, and resonance response from first principles.' },
+    E002: { title: 'Circuits & Electromagnetism', desc: 'Interactive RC transient simulator, Kirchhoff sign conventions, and Lorentz magnetic force.' },
+    E003: { title: 'Thermodynamics', desc: 'First-law control volumes, saturated steam-table interpolation, and Carnot cycle efficiency.' },
+    E004: { title: 'Linear Algebra & Calc 3', desc: 'Animated 3D basis transformations, real eigenvector invariant spans, and vector fields.' },
+    E005: { title: 'Schematics & Symbol Decoder', desc: 'Digital logic gate simulator, truth-table verification, and GD&T blueprint tolerances.' },
+    E006: { title: 'FE Exam Prep', desc: 'Timed NCEES-style engineering scenarios with step-by-step derivations and mistake replay.' },
+    C001: { title: 'MATLAB Scientific Computing', desc: 'Vectorized matrix indexing, ODE solvers, and engineering simulation scripts.' },
+    C002: { title: 'Python for Engineers', desc: 'NumPy numerical methods, data pipelines, and algorithmic problem solving.' },
+    C003: { title: 'C++ Systems & Simulation', desc: 'Memory-safe pointers, OOP architecture, and real-time physics loops.' },
+    L001: { title: 'Spanish Conversation Lab', desc: 'Interactive grammar units, native audio synthesis, and live speech-to-text drills.' },
+    L002: { title: 'French Conversation Lab', desc: 'Structured phrasing, native pronunciation synthesis, and microphone speaking coach.' },
+    L003: { title: 'World Writing Systems', desc: 'Comparative orthography, phonetic scripts, and structural script decoding.' },
+    L004: { title: 'World Geography & Vector Map', desc: 'Zero-latency interactive vector borders, centroid telemetry, and global capital drills.' },
+    H001: { title: 'Chess Strategy & Tactics', desc: 'Full legal-move engine, castling mechanics, tactical motifs, and endgame calculation.' },
+    H002: { title: 'Music Theory & Sight-Reading', desc: 'Karplus-Strong acoustic piano, treble staff reading, and polyphonic jazz chord stacker.' }
+  };
+
+  const STORAGE_KEY = 'engineer01_last_module_v1';
+
+  function recordActiveModule() {
+    const all = document.querySelectorAll('div, section, aside');
+    for (let i = 0; i < all.length; i++) {
+      const el = all[i];
+      if (el.offsetParent === null) continue;
+      const rect = el.getBoundingClientRect();
+      if (rect.width < window.innerWidth * 0.7 || rect.height < window.innerHeight * 0.6) continue;
+      const txt = el.innerText || '';
+      if (txt.includes('LEARN (FROM ZERO)') && txt.includes('EXPLORE (REFERENCE)')) {
+        const match = txt.slice(0, 220).match(/\b(E00[1-6]|C00[1-3]|L00[1-4]|H00[1-2])\b/);
+        if (match && MODULE_META[match[1]]) {
+          localStorage.setItem(STORAGE_KEY, match[1]);
+          updateHeroCard();
+        }
+        return;
+      }
+    }
+  }
+
+  function updateHeroCard() {
+    const code = localStorage.getItem(STORAGE_KEY);
+    if (!code || !MODULE_META[code]) return;
+    const meta = MODULE_META[code];
+
+    const badges = Array.from(document.querySelectorAll('span, div, p')).filter(
+      el => el.children.length === 0 && /LATEST EXPERIMENT\s+EXP-/i.test(el.textContent || '')
+    );
+
+    badges.forEach(badge => {
+      badge.textContent = 'LATEST EXPERIMENT // ' + code;
+      const card = badge.closest('div, section, article');
+      if (!card) return;
+
+      const heading = card.querySelector('h2, h3');
+      if (heading) heading.textContent = meta.title;
+
+      const paras = Array.from(card.querySelectorAll('p'));
+      const descP = paras.find(p => p.textContent.trim().length > 25);
+      if (descP) descP.textContent = meta.desc;
+
+      const cta = Array.from(card.querySelectorAll('a, button')).find(
+        el => /open sandbox/i.test(el.textContent || '')
+      );
+      if (cta && !cta.dataset.boundCode) {
+        cta.dataset.boundCode = code;
+        cta.onclick = e => {
+          const labCard = Array.from(document.querySelectorAll('div, article, section')).find(c => {
+            const t = c.innerText || '';
+            return t.includes(code) && t.includes(meta.title) && c.querySelector('button');
+          });
+          if (labCard) {
+            e.preventDefault();
+            const learnBtn = Array.from(labCard.querySelectorAll('button')).find(
+              b => b.textContent.trim().toUpperCase() === 'LEARN'
+            );
+            if (learnBtn) learnBtn.click();
+          }
+        };
+      }
+    });
+  }
+
+  updateHeroCard();
+  const obs = new MutationObserver(() => {
+    recordActiveModule();
+    updateHeroCard();
+  });
+  obs.observe(document.documentElement, { childList: true, subtree: true });
+})();
