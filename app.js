@@ -1833,3 +1833,67 @@ if (typeof renderTelemetry === 'function') renderTelemetry();
   });
   obs.observe(document.documentElement, { childList: true, subtree: true });
 })();
+
+/* ==========================================================================
+   WORKSPACE OVERLAY GUARD // Keeps E001, E003, E005 & H002 widgets strictly
+   inside their active workspace overlay (never leaking onto PRJ-001 / HOME)
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  const WIDGET_MAP = [
+    { id: 'e001-dyn-sim', code: 'E001', title: 'Machine Dynamics' },
+    { id: 'e003-steam-calc', code: 'E003', title: 'Thermodynamics' },
+    { id: 'e005-logic-box', code: 'E005', title: 'Schematics & Symbol Decoder' },
+    { id: 'h002-jazz-stacker', code: 'H002', title: 'Music Theory' }
+  ];
+
+  function getActiveWorkspaceOverlay() {
+    // Find the visible full-screen workspace overlay (contains "← LAB" and "LEARN (FROM ZERO)")
+    const candidates = Array.from(document.querySelectorAll('div, section, aside'));
+    return candidates.find(el => {
+      if (el.offsetParent === null) return false;
+      const t = el.innerText || '';
+      return t.includes('LEARN (FROM ZERO)') && t.includes('EXPLORE (REFERENCE)');
+    }) || null;
+  }
+
+  function enforceWorkspaceScoping() {
+    const overlay = getActiveWorkspaceOverlay();
+
+    WIDGET_MAP.forEach(spec => {
+      const widget = document.getElementById(spec.id);
+      if (!widget) return;
+
+      // If workspace overlay is closed (e.g., user is on PRJ-001, HOME, LAB, FITNESS), remove leaked widget
+      if (!overlay) {
+        widget.remove();
+        return;
+      }
+
+      // Check the active module header inside the open workspace overlay
+      const headerZone = overlay.innerText.slice(0, 260);
+      const isMatchingModule = headerZone.includes(spec.code) || headerZone.includes(spec.title);
+
+      if (!isMatchingModule) {
+        widget.remove();
+        return;
+      }
+
+      // Ensure widget is mounted inside the center stage of the workspace overlay, never top-level <main>
+      const centerStage =
+        overlay.querySelector('#workspace-center') ||
+        overlay.querySelector('.workspace-center') ||
+        overlay.querySelector('.workspace-main') ||
+        overlay.querySelector('canvas')?.parentElement;
+
+      if (centerStage && !centerStage.contains(widget)) {
+        centerStage.appendChild(widget);
+      }
+    });
+  }
+
+  const guardObs = new MutationObserver(enforceWorkspaceScoping);
+  guardObs.observe(document.documentElement, { childList: true, subtree: true, attributes: true });
+  setInterval(enforceWorkspaceScoping, 400);
+})();
