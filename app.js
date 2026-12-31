@@ -1,4 +1,53 @@
 /* ==========================================================================
+   GLOBAL OBSERVER CIRCUIT-BREAKER // Prevents MutationObserver freeze loops
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  const NativeMutationObserver = window.MutationObserver;
+  if (!NativeMutationObserver) return;
+
+  window.MutationObserver = function SafeMutationObserver(callback) {
+    let timer = null;
+    let running = false;
+
+    const wrapped = function (mutations, observer) {
+      if (running || timer) return;
+      timer = setTimeout(function () {
+        timer = null;
+        running = true;
+        try {
+          callback(mutations, observer);
+        } catch (err) {
+          console.error('[SafeObserver]', err);
+        } finally {
+          // Release lock on next animation frame so self-mutations don't re-trigger immediately
+          requestAnimationFrame(function () {
+            running = false;
+          });
+        }
+      }, 120);
+    };
+
+    const instance = new NativeMutationObserver(wrapped);
+    const origObserve = instance.observe.bind(instance);
+
+    instance.observe = function (target, options) {
+      const safeOpts = Object.assign({}, options);
+      // Never watch attribute mutations across the entire document subtree (prevents CSS/hover freeze loops)
+      if (target === document.documentElement || target === document.body) {
+        delete safeOpts.attributes;
+        delete safeOpts.attributeFilter;
+      }
+      return origObserve(target, safeOpts);
+    };
+
+    return instance;
+  };
+  window.MutationObserver.prototype = NativeMutationObserver.prototype;
+})();
+
+/* ==========================================================================
    ENGINEER 0001 // MASTER APPLICATION & 3-COLUMN WORKSPACE ENGINE
    ========================================================================== */
 
