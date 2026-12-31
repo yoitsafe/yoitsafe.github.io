@@ -531,10 +531,23 @@ function renderTestScenarioCard(centerEl) {
     optsWrap.appendChild(btn);
   });
 
-  const nextRow = document.createElement('div');
+   const nextRow = document.createElement('div');
   nextRow.style.marginTop = '16px';
   nextRow.style.display = 'flex';
-  nextRow.style.justifyContent = 'flex-end';
+  nextRow.style.justifyContent = 'space-between';
+  nextRow.style.gap = '10px';
+
+  const genBtn = document.createElement('button');
+  genBtn.className = 'btn-amber';
+  genBtn.textContent = '↻ NEW RANDOMIZED PROBLEM';
+  genBtn.onclick = () => {
+    if (typeof window.generateNewDynamicProblem === 'function') {
+      window.generateNewDynamicProblem();
+    } else {
+      scenarioIndex++;
+      renderWorkspace();
+    }
+  };
 
   const nextScBtn = document.createElement('button');
   nextScBtn.className = 'btn-outline-cyan';
@@ -544,7 +557,7 @@ function renderTestScenarioCard(centerEl) {
     scenarioIndex++;
     renderWorkspace();
   };
-  nextRow.appendChild(nextScBtn);
+  nextRow.append(genBtn, nextScBtn);
 
   card.append(status, promptEl, optsWrap, fbBox, nextRow);
   centerEl.appendChild(card);
@@ -1199,41 +1212,53 @@ function handleChessSquareClick(sqName) {
   }
 }
 /* ==========================================================================
-   MULTI-HARMONIC ACOUSTIC PIANO & LIVE MUSICAL STAFF (H002)
+   PHYSICAL-MODELING ACOUSTIC PIANO & 2-OCTAVE STAFF WORKSTATION (H002)
    ========================================================================== */
 
 let audioCtx = null;
 
 function playAcousticPiano(freq) {
   if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-  const now = audioCtx.currentTime;
+  if (audioCtx.state === 'suspended') audioCtx.resume();
 
-  const filter = audioCtx.createBiquadFilter();
-  filter.type = 'lowpass';
-  filter.frequency.setValueAtTime(freq * 6, now);
-  filter.frequency.exponentialRampToValueAtTime(freq * 1.4, now + 1.2);
-  filter.connect(audioCtx.destination);
+  const sampleRate = audioCtx.sampleRate;
+  const duration = 2.2;
+  const totalSamples = Math.floor(sampleRate * duration);
+  const buffer = audioCtx.createBuffer(1, totalSamples, sampleRate);
+  const data = buffer.getChannelData(0);
 
-  const harmonics = new Array(
-    { mult: 1.0, gain: 0.32, type: 'triangle' },
-    { mult: 2.0, gain: 0.14, type: 'sine' },
-    { mult: 3.0, gain: 0.06, type: 'sine' },
-    { mult: 1.002, gain: 0.12, type: 'sine' }
-  );
+  const delaySamples = Math.max(2, Math.round(sampleRate / freq));
+  const ring = new Float32Array(delaySamples);
 
-  harmonics.forEach(h => {
-    const osc = audioCtx.createOscillator();
-    const g = audioCtx.createGain();
-    osc.type = h.type;
-    osc.frequency.setValueAtTime(freq * h.mult, now);
-    g.gain.setValueAtTime(0.001, now);
-    g.gain.linearRampToValueAtTime(h.gain, now + 0.012);
-    g.gain.exponentialRampToValueAtTime(0.0008, now + 1.5);
-    osc.connect(g);
-    g.connect(filter);
-    osc.start(now);
-    osc.stop(now + 1.55);
-  });
+  for (let i = 0; i < delaySamples; i++) {
+    const phase = i / delaySamples;
+    const hammer = Math.sin(phase * Math.PI) * 0.65;
+    const feltNoise = (Math.random() * 2 - 1) * 0.35;
+    ring[i] = hammer + feltNoise;
+  }
+
+  const decay = Math.min(0.9978, 0.9945 + (260 / Math.max(freq, 100)) * 0.0018);
+  let ptr = 0;
+
+  for (let i = 0; i < totalSamples; i++) {
+    const nextPtr = (ptr + 1) % delaySamples;
+    const filtered = 0.5 * (ring[ptr] + ring[nextPtr]) * decay;
+    ring[ptr] = filtered;
+    const body = Math.sin((2 * Math.PI * freq * i) / sampleRate) * Math.exp(-i / (sampleRate * 0.85)) * 0.14;
+    data[i] = (filtered * 0.75 + body) * Math.min(1, i / 120);
+    ptr = nextPtr;
+  }
+
+  const source = audioCtx.createBufferSource();
+  source.buffer = buffer;
+
+  const bodyFilter = audioCtx.createBiquadFilter();
+  bodyFilter.type = 'lowpass';
+  bodyFilter.frequency.setValueAtTime(Math.min(4200, freq * 8), audioCtx.currentTime);
+
+  source.connect(bodyFilter);
+  bodyFilter.connect(audioCtx.destination);
+  source.start();
 }
 
 const origDrawSim2 = drawInteractiveSim;
@@ -1243,7 +1268,7 @@ drawInteractiveSim = function(centerEl) {
     const box = document.createElement('div');
     box.className = 'hud-box';
     box.style.width = '100%';
-    box.style.maxWidth = '680px';
+    box.style.maxWidth = '740px';
     box.style.display = 'flex';
     box.style.flexDirection = 'column';
     box.style.alignItems = 'center';
@@ -1252,71 +1277,116 @@ drawInteractiveSim = function(centerEl) {
     readout.className = 'mono text-cyan';
     readout.style.fontSize = '13px';
     readout.style.marginBottom = '10px';
-    readout.textContent = 'ACOUSTIC PIANO & TREBLE STAFF — CLICK ANY KEY';
+    readout.textContent = 'ACOUSTIC PIANO & TREBLE STAFF — PLAY KEYS OR TRIGGER CHORDS';
 
     const staffCanvas = document.createElement('canvas');
-    staffCanvas.width = 420;
-    staffCanvas.height = 110;
-    staffCanvas.style.marginBottom = '12px';
+    staffCanvas.width = 460;
+    staffCanvas.height = 115;
+    staffCanvas.style.marginBottom = '10px';
 
-    const drawStaff = (noteY, isSharp) => {
+    const drawStaff = (activeNotes) => {
       const sctx = staffCanvas.getContext('2d');
-      sctx.clearRect(0, 0, 420, 110);
+      sctx.clearRect(0, 0, 460, 115);
       sctx.strokeStyle = '#64748b';
       sctx.lineWidth = 1.2;
       for (let i = 0; i < 5; i++) {
-        const y = 30 + i * 12;
-        sctx.beginPath(); sctx.moveTo(60, y); sctx.lineTo(360, y); sctx.stroke();
+        const y = 32 + i * 12;
+        sctx.beginPath(); sctx.moveTo(60, y); sctx.lineTo(400, y); sctx.stroke();
       }
       sctx.fillStyle = '#22d3ee';
       sctx.font = '36px serif';
-      sctx.fillText('𝄞', 72, 74);
+      sctx.fillText('𝄞', 72, 76);
 
-      if (noteY !== null) {
-        if (noteY >= 88) {
+      (activeNotes || []).forEach((n, idx) => {
+        const nx = 180 + idx * 36;
+        if (n.y >= 90 || n.y <= 22) {
           sctx.strokeStyle = '#fbbf24';
-          sctx.beginPath(); sctx.moveTo(192, 90); sctx.lineTo(228, 90); sctx.stroke();
+          sctx.beginPath(); sctx.moveTo(nx - 16, n.y); sctx.lineTo(nx + 16, n.y); sctx.stroke();
         }
         sctx.fillStyle = '#fbbf24';
         sctx.beginPath();
-        sctx.ellipse(210, noteY, 8, 6, -0.25, 0, Math.PI * 2);
+        sctx.ellipse(nx, n.y, 7.5, 5.5, -0.25, 0, Math.PI * 2);
         sctx.fill();
-        if (isSharp) {
-          sctx.font = '16px JetBrains Mono, monospace';
-          sctx.fillText('#', 186, noteY + 5);
+        if (n.black) {
+          sctx.font = '14px JetBrains Mono, monospace';
+          sctx.fillText('#', nx - 20, n.y + 5);
         }
-      }
+      });
     };
-    drawStaff(null, false);
+    drawStaff([]);
 
     const keysWrap = document.createElement('div');
     keysWrap.className = 'piano-keys';
+    keysWrap.style.overflowX = 'auto';
 
     const notes = new Array(
-      { name: 'C4', freq: 261.63, black: false, y: 90 }, { name: 'C#4', freq: 277.18, black: true, y: 90 },
-      { name: 'D4', freq: 293.66, black: false, y: 84 }, { name: 'D#4', freq: 311.13, black: true, y: 84 },
-      { name: 'E4', freq: 329.63, black: false, y: 78 }, { name: 'F4', freq: 349.23, black: false, y: 72 },
-      { name: 'F#4', freq: 369.99, black: true, y: 72 }, { name: 'G4', freq: 392.00, black: false, y: 66 },
-      { name: 'G#4', freq: 415.30, black: true, y: 66 }, { name: 'A4', freq: 440.00, black: false, y: 60 },
-      { name: 'A#4', freq: 466.16, black: true, y: 60 }, { name: 'B4', freq: 493.88, black: false, y: 54 },
-      { name: 'C5', freq: 523.25, black: false, y: 48 }
+      { name: 'C4', freq: 261.63, black: false, y: 92 }, { name: 'C#4', freq: 277.18, black: true, y: 92 },
+      { name: 'D4', freq: 293.66, black: false, y: 86 }, { name: 'D#4', freq: 311.13, black: true, y: 86 },
+      { name: 'E4', freq: 329.63, black: false, y: 80 }, { name: 'F4', freq: 349.23, black: false, y: 74 },
+      { name: 'F#4', freq: 369.99, black: true, y: 74 }, { name: 'G4', freq: 392.00, black: false, y: 68 },
+      { name: 'G#4', freq: 415.30, black: true, y: 68 }, { name: 'A4', freq: 440.00, black: false, y: 62 },
+      { name: 'A#4', freq: 466.16, black: true, y: 62 }, { name: 'B4', freq: 493.88, black: false, y: 56 },
+      { name: 'C5', freq: 523.25, black: false, y: 50 }, { name: 'C#5', freq: 554.37, black: true, y: 50 },
+      { name: 'D5', freq: 587.33, black: false, y: 44 }, { name: 'D#5', freq: 622.25, black: true, y: 44 },
+      { name: 'E5', freq: 659.25, black: false, y: 38 }, { name: 'F5', freq: 698.46, black: false, y: 32 },
+      { name: 'G5', freq: 783.99, black: false, y: 26 }
     );
 
+    const keyEls = {};
     notes.forEach(n => {
       const k = document.createElement('div');
       k.className = n.black ? 'piano-black' : 'piano-white';
+      k.style.width = n.black ? '24px' : '38px';
+      if (n.black) { k.style.marginLeft = '-12px'; k.style.marginRight = '-12px'; }
       k.textContent = n.name;
       k.onclick = () => {
         playAcousticPiano(n.freq);
-        drawStaff(n.y, n.black);
+        drawStaff([n]);
         readout.textContent = 'PITCH: ' + n.name + '  //  ' + n.freq.toFixed(2) + ' Hz';
         k.classList.add('active-key');
-        setTimeout(() => k.classList.remove('active-key'), 220);
+        setTimeout(() => k.classList.remove('active-key'), 260);
       };
+      keyEls[n.name] = k;
       keysWrap.appendChild(k);
     });
 
-    box.append(readout, staffCanvas, keysWrap);
+    const chordRow = document.createElement('div');
+    chordRow.style.display = 'flex';
+    chordRow.style.flexWrap = 'wrap';
+    chordRow.style.gap = '8px';
+    chordRow.style.marginTop = '14px';
+
+    const chords = new Array(
+      { label: 'C Major (1-3-5)', keys: ['C4', 'E4', 'G4'] },
+      { label: 'F# Minor (1-b3-5)', keys: ['F#4', 'A4', 'C#5'] },
+      { label: 'G Dominant 7 (1-3-5-b7)', keys: ['G4', 'B4', 'D5', 'F5'] },
+      { label: 'A Minor 7 (1-b3-5-b7)', keys: ['A4', 'C5', 'E5', 'G5'] }
+    );
+
+    chords.forEach(ch => {
+      const cb = document.createElement('button');
+      cb.className = 'btn-outline-cyan';
+      cb.style.padding = '5px 10px';
+      cb.style.fontSize = '11px';
+      cb.textContent = '▶ ' + ch.label;
+      cb.onclick = () => {
+        const matched = notes.filter(n => ch.keys.includes(n.name));
+        matched.forEach((n, idx) => {
+          setTimeout(() => {
+            playAcousticPiano(n.freq);
+            if (keyEls[n.name]) {
+              keyEls[n.name].classList.add('active-key');
+              setTimeout(() => keyEls[n.name].classList.remove('active-key'), 450);
+            }
+          }, idx * 90);
+        });
+        drawStaff(matched);
+        readout.textContent = 'VOICING: ' + ch.label + ' (' + ch.keys.join(' - ') + ')';
+      };
+      chordRow.appendChild(cb);
+    });
+
+    box.append(readout, staffCanvas, keysWrap, chordRow);
     centerEl.appendChild(box);
     return;
   }
