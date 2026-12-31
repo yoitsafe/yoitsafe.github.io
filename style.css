@@ -729,3 +729,133 @@ p, .text-secondary {
   border: 3px solid #fbbf24;
   pointer-events: none;
 }
+/* ==========================================================================
+   3-TIMEZONE CLOCK STRIP & FULL MOBILE RESPONSIVE LAYOUT
+   ========================================================================== */
+
+.tz-strip {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  border-top: 1px solid #1c2638;
+  padding-top: 10px;
+}
+
+.tz-box {
+  background: #060911;
+  border: 1px solid #1c2638;
+  padding: 7px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  font-size: 10px;
+}
+
+.tz-box strong {
+  font-size: 12.5px;
+  letter-spacing: 0.04em;
+}
+
+@media (max-width: 768px) {
+  .hud-header-inner {
+    flex-wrap: wrap;
+    height: auto;
+    padding: 10px 14px;
+    gap: 8px;
+  }
+
+  .hud-nav {
+    width: 100%;
+    justify-content: space-between;
+    overflow-x: auto;
+    gap: 4px;
+  }
+
+  .hud-nav button {
+    padding: 5px 8px;
+    font-size: 11px;
+  }
+
+  .sys-status {
+    display: none;
+  }
+
+  .main-viewport {
+    padding: 20px 14px 40px;
+  }
+
+  .home-hero-grid,
+  .grid-2,
+  .grid-3,
+  .prj-grid,
+  .resume-row {
+    grid-template-columns: 1fr !important;
+  }
+
+  .home-title {
+    font-size: 34px;
+  }
+
+  .globe-stage {
+    min-height: 360px;
+    padding: 12px;
+  }
+
+  #globeCanvas {
+    max-width: 100%;
+    height: auto;
+  }
+
+  .tz-strip {
+    grid-template-columns: 1fr;
+  }
+
+  .ws-topbar {
+    flex-wrap: wrap;
+    padding: 10px 12px;
+    gap: 8px;
+  }
+
+  .ws-mode-tabs {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .ws-mode-tabs button {
+    font-size: 10px;
+    padding: 6px 4px;
+  }
+
+  .ws-3col {
+    grid-template-columns: 1fr !important;
+    overflow-y: auto;
+  }
+
+  .ws-left,
+  .ws-center,
+  .ws-right {
+    border-right: none;
+    border-left: none;
+    border-bottom: 1px solid #1c2638;
+    padding: 14px;
+    overflow: visible;
+  }
+
+  .chess-board {
+    grid-template-columns: repeat(8, 39px);
+    grid-template-rows: repeat(8, 39px);
+  }
+
+  .chess-sq {
+    width: 39px;
+    height: 39px;
+  }
+
+  .chess-sq svg {
+    width: 30px;
+    height: 30px;
+  }
+}
