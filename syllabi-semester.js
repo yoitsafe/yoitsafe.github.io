@@ -159,7 +159,92 @@
       'Unit 5 (Vector Theorems): Green: Line(P dx + Q dy) = Double(Q_x - P_y) dA | Divergence: Double(F . n) dS = Triple(div F) dV.'
     )
   };
+  fullSyllabi.C001 = {
+    lessons: new Array(
+      {
+        step: 'WEEKS 01–03 // UNIT 1: MATRICES, VECTORIZATION & COLON SLICING',
+        title: 'Preallocation, Element-Wise Operators & Logical Indexing',
+        body: 'In MATLAB, matrix algebra (*, ^) differs from element-wise array math (.*, .^, ./). Always preallocate arrays with zeros(N,1) before loops, and use logical masks like v(v > 0) = 0 for O(N) vectorized filtering.'
+      },
+      {
+        step: 'WEEKS 04–07 // UNIT 2: LINEAR SYSTEMS, CURVE FITTING & SPLINES',
+        title: 'Backslash Operator (A\\b), polyfit & Least Squares',
+        body: 'Solve linear systems Ax = b using x = A \\ b (never inv(A)*b, which loses numerical precision). Fit polynomial regressions with p = polyfit(x, y, deg) and evaluate via polyval(p, x_query).'
+      },
+      {
+        step: 'WEEKS 08–11 // UNIT 3: NUMERICAL ROOT-FINDING & QUADRATURE',
+        title: 'fzero, fminsearch & Trapezoidal/Simpson Integration',
+        body: 'Find nonlinear roots with fzero(@(x) f(x), x0) and local minima with fminsearch. Integrate discrete data arrays with trapz(x, y) or continuous function handles with integral(@(x) f(x), a, b).'
+      },
+      {
+        step: 'WEEKS 12–15 // UNIT 4: ODE45 STATE-SPACE & CONTROL TRANSFER FUNCTIONS',
+        title: 'Converting Higher-Order ODEs into First-Order State Vectors',
+        body: 'Convert an n-th order ODE into n coupled first-order equations x\' = f(t, x) and integrate via [t, X] = ode45(@odefun, [t0 tf], x0). Model LTI systems with sys = tf(num, den), step(sys), and bode(sys).'
+      }
+    ),
+    explore: new Array(
+      'Unit 1–2: Element-wise .* , .^ , ./ | Linear Solve: x = A \\ b | Regression: p = polyfit(x, y, n); y_fit = polyval(p, x).',
+      'Unit 3–4: Root: fzero(fn, x0) | Integral: integral(fn, a, b) | State-Space ODE: [t, y] = ode45(@(t,y) [y(2); -k/m*y(1)], [0 10], [1; 0]).'
+    )
+  };
 
+  fullSyllabi.C002 = {
+    lessons: new Array(
+      {
+        step: 'WEEKS 01–04 // UNIT 1: PYTHON DATA STRUCTURES & COMPREHENSIONS',
+        title: 'Lists, Tuples, Dictionaries, Sets & Generator Expressions',
+        body: 'Lists are mutable O(1) append arrays; tuples are immutable hashable records; dicts and sets provide O(1) average-case hash lookups. Use list comprehensions [f(x) for x in seq if cond] for clean transformations.'
+      },
+      {
+        step: 'WEEKS 05–08 // UNIT 2: NUMPY VECTORIZATION & BROADCASTING',
+        title: 'Axes, Strides, Views vs. Copies & Linear Algebra (@)',
+        body: 'NumPy operations execute in compiled C loops. Understand axis=0 (down rows/columns) vs. axis=1 (across columns). Matrix multiplication uses A @ B or np.linalg.solve(A, b).'
+      },
+      {
+        step: 'WEEKS 09–12 // UNIT 3: SCIPY SOLVERS, INTERPOLATION & FFT',
+        title: 'solve_ivp, root_scalar, interp1d & Spectral Analysis',
+        body: 'Integrate ODEs with scipy.integrate.solve_ivp(fun, [t0, tf], y0, method="RK45"). Transform time-domain signals into frequency spectra using np.fft.rfft(signal) and np.fft.rfftfreq(N, dt).'
+      },
+      {
+        step: 'WEEKS 13–15 // UNIT 4: OBJECT-ORIENTED SIMULATION & DATA PIPELINES',
+        title: 'Classes, Dataclasses & Pandas Time-Series Telemetry',
+        body: 'Encapsulate physical state in @dataclass models with __post_init__ validation, and analyze sensor logs using Pandas vectorized boolean masks and rolling window aggregations.'
+      }
+    ),
+    explore: new Array(
+      'Unit 1–2: Slicing a[start:stop:step] | Broadcasting aligns trailing dims | Linear Solve: np.linalg.solve(A, b).',
+      'Unit 3–4: ODE: solve_ivp(f, (0, 10), y0) | FFT: freqs = np.fft.rfftfreq(N, d=dt); mag = np.abs(np.fft.rfft(y)).'
+    )
+  };
+
+  fullSyllabi.C003 = {
+    lessons: new Array(
+      {
+        step: 'WEEKS 01–04 // UNIT 1: TYPES, REFERENCES (&) & POINTER ARITHMETIC (*)',
+        title: 'Stack Frames, Memory Addresses & Const Correctness',
+        body: 'Pass large objects by const reference (const std::vector<double>&) to eliminate deep copies while guaranteeing immutability. Understand pointer dereferencing (*p) vs. address-of (&x).'
+      },
+      {
+        step: 'WEEKS 05–08 // UNIT 2: OOP, CONSTRUCTORS & RULE OF FIVE',
+        title: 'Classes, Operator Overloading & Deterministic Destructors',
+        body: 'C++ classes encapsulate private state with public interfaces. Use member initializer lists in constructors and RAII destructors so files, sockets, and heap buffers release deterministically.'
+      },
+      {
+        step: 'WEEKS 09–12 // UNIT 3: SMART POINTERS & HEAP LIFETIME MANAGEMENT',
+        title: 'std::unique_ptr, std::shared_ptr & Zero-Leak Architecture',
+        body: 'Avoid raw new/delete in modern C++. Use std::make_unique<T>(...) for exclusive ownership and std::make_shared<T>(...) when lifetime is shared across subsystems.'
+      },
+      {
+        step: 'WEEKS 13–15 // UNIT 4: STL CONTAINERS, ALGORITHMS & BIG-O COMPLEXITY',
+        title: 'std::vector, std::unordered_map, Lambdas & std::sort',
+        body: 'Prefer contiguous std::vector for cache locality; use std::unordered_map for O(1) key lookup. Pair <algorithm> functions (std::sort, std::transform, std::accumulate) with inline lambdas.'
+      }
+    ),
+    explore: new Array(
+      'Unit 1–2: Const Ref: void fn(const T& x) | Initializer List: Vec3(double x, double y) : x_(x), y_(y) {}',
+      'Unit 3–4: Smart Ptr: auto p = std::make_unique<Node>(val); | Sort: std::sort(v.begin(), v.end(), [](auto a, auto b){ return a < b; });'
+    )
+  };
   function generateDynamicScenario(modId) {
     const rInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
 
@@ -239,7 +324,52 @@
 
     return null;
   }
+    if (modId === 'C001') {
+      const n = rInt(3, 8);
+      const val = rInt(2, 6);
+      return {
+        prompt: 'DYNAMIC MATLAB // ARRAY INDEXING & ELEMENT MATH: A = ones(' + n + ', ' + n + ') * ' + val + '; B = A .* A; What is the value of B(2, ' + n + ')?',
+        opts: new Array(
+          String(val * val),
+          String(val * val * n),
+          'Index exceeds matrix dimensions'
+        ),
+        ans: 0,
+        exp: 'A is ' + n + 'x' + n + ' filled with ' + val + '. Element-wise A .* A squares each entry to ' + (val * val) + ', and (2, ' + n + ') is in bounds.'
+      };
+    }
 
+    if (modId === 'C002') {
+      const rows = rInt(3, 7);
+      const cols = rInt(4, 9);
+      return {
+        prompt: 'DYNAMIC NUMPY // BROADCASTING SHAPE: Matrix M has shape (' + rows + ', 1) and vector v has shape (1, ' + cols + '). What is the shape of M + v?',
+        opts: new Array(
+          '(' + rows + ', ' + cols + ')',
+          '(' + rows + ', 1)',
+          'ValueError: shapes not aligned'
+        ),
+        ans: 0,
+        exp: 'Dimensions of size 1 stretch to match the opposite array -> (' + rows + ', ' + cols + ').'
+      };
+    }
+
+    if (modId === 'C003') {
+      const initVal = rInt(10, 40);
+      const delta = rInt(5, 25);
+      return {
+        prompt: 'DYNAMIC C++ // POINTER DEREFERENCE: int x = ' + initVal + '; int* p = &x; *p += ' + delta + '; What is x?',
+        opts: new Array(
+          String(initVal + delta),
+          String(initVal),
+          'Memory address of x'
+        ),
+        ans: 0,
+        exp: 'p points directly to x (&x), so *p += ' + delta + ' mutates x in place to ' + (initVal + delta) + '.'
+      };
+    }
+
+   
   window.addEventListener('DOMContentLoaded', () => {
     const all = getAllModules();
     all.forEach(m => {
