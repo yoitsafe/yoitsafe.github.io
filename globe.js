@@ -62,65 +62,99 @@
   );
 
   let rotLon = -78;
-  const tiltLat = 18 * (Math.PI / 180);
+  let tiltDeg = 18;
+  let isDragging = false;
+  let lastX = 0;
+  let lastY = 0;
+
+  canvas.style.cursor = 'grab';
+
+  canvas.addEventListener('mousedown', (e) => {
+    isDragging = true;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    canvas.style.cursor = 'grabbing';
+  });
+
+  window.addEventListener('mousemove', (e) => {
+    if (!isDragging) return;
+    const dx = e.clientX - lastX;
+    const dy = e.clientY - lastY;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    rotLon -= dx * 0.45;
+    tiltDeg = Math.max(-65, Math.min(65, tiltDeg + dy * 0.35));
+  });
+
+  window.addEventListener('mouseup', () => {
+    if (isDragging) {
+      isDragging = false;
+      canvas.style.cursor = 'grab';
+    }
+  });
+
+  canvas.addEventListener('touchstart', (e) => {
+    if (e.touches.length === 1) {
+      isDragging = true;
+      lastX = e.touches[0].clientX;
+      lastY = e.touches[0].clientY;
+    }
+  }, { passive: true });
+
+  canvas.addEventListener('touchmove', (e) => {
+    if (!isDragging || e.touches.length !== 1) return;
+    const dx = e.touches[0].clientX - lastX;
+    const dy = e.touches[0].clientY - lastY;
+    lastX = e.touches[0].clientX;
+    lastY = e.touches[0].clientY;
+    rotLon -= dx * 0.45;
+    tiltDeg = Math.max(-65, Math.min(65, tiltDeg + dy * 0.35));
+  }, { passive: true });
+
+  canvas.addEventListener('touchend', () => { isDragging = false; });
 
   function project(lonDeg, latDeg, radius, cx, cy) {
     const lon = (lonDeg - rotLon) * (Math.PI / 180);
     const lat = latDeg * (Math.PI / 180);
+    const tiltLat = tiltDeg * (Math.PI / 180);
 
     const x0 = radius * Math.cos(lat) * Math.sin(lon);
     const y0 = -radius * Math.sin(lat);
     const z0 = radius * Math.cos(lat) * Math.cos(lon);
 
-    // Apply axial tilt
     const y1 = y0 * Math.cos(tiltLat) - z0 * Math.sin(tiltLat);
     const z1 = y0 * Math.sin(tiltLat) + z0 * Math.cos(tiltLat);
-
     return { x: cx + x0, y: cy + y1, z: z1 };
   }
-  function drawFrame() {
-    const w = canvas.width;
-    const h = canvas.height;
-    const cx = w / 2;
-    const cy = h / 2;
-    const R = 128;
 
+  function drawFrame() {
+    const w = canvas.width, h = canvas.height, cx = w / 2, cy = h / 2, R = 128;
     ctx.clearRect(0, 0, w, h);
 
-    // 1. Outer Radar Ring & Degree Tick Marks
     ctx.strokeStyle = 'rgba(34, 211, 238, 0.16)';
     ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.arc(cx, cy, R + 34, 0, Math.PI * 2);
-    ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, R + 34, 0, Math.PI * 2); ctx.stroke();
 
     for (let deg = 0; deg < 360; deg += 5) {
       const rad = (deg * Math.PI) / 180;
       const inner = deg % 30 === 0 ? R + 22 : R + 27;
-      const outer = R + 33;
       ctx.strokeStyle = deg % 30 === 0 ? 'rgba(34, 211, 238, 0.55)' : 'rgba(34, 211, 238, 0.2)';
       ctx.beginPath();
       ctx.moveTo(cx + Math.cos(rad) * inner, cy + Math.sin(rad) * inner);
-      ctx.lineTo(cx + Math.cos(rad) * outer, cy + Math.sin(rad) * outer);
+      ctx.lineTo(cx + Math.cos(rad) * (R + 33), cy + Math.sin(rad) * (R + 33));
       ctx.stroke();
     }
 
-    // 2. Sphere Atmosphere Rim
     const grad = ctx.createRadialGradient(cx - 30, cy - 30, R * 0.2, cx, cy, R);
     grad.addColorStop(0, 'rgba(34, 211, 238, 0.08)');
     grad.addColorStop(1, 'rgba(5, 7, 12, 0.92)');
     ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.arc(cx, cy, R, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill();
 
     ctx.strokeStyle = 'rgba(34, 211, 238, 0.7)';
     ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.arc(cx, cy, R, 0, Math.PI * 2);
-    ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
 
-    // 3. Latitude & Longitude Graticule (Front Hemisphere)
     ctx.strokeStyle = 'rgba(34, 211, 238, 0.12)';
     ctx.lineWidth = 0.8;
     for (let lat = -60; lat <= 60; lat += 30) {
@@ -129,11 +163,8 @@
       for (let lon = -180; lon <= 180; lon += 6) {
         const p = project(lon, lat, R, cx, cy);
         if (p.z > 0) {
-          if (!started) { ctx.moveTo(p.x, p.y); started = true; }
-          else { ctx.lineTo(p.x, p.y); }
-        } else {
-          started = false;
-        }
+          if (!started) { ctx.moveTo(p.x, p.y); started = true; } else { ctx.lineTo(p.x, p.y); }
+        } else { started = false; }
       }
       ctx.stroke();
     }
@@ -144,77 +175,55 @@
       for (let lat = -90; lat <= 90; lat += 6) {
         const p = project(lon, lat, R, cx, cy);
         if (p.z > 0) {
-          if (!started) { ctx.moveTo(p.x, p.y); started = true; }
-          else { ctx.lineTo(p.x, p.y); }
-        } else {
-          started = false;
-        }
+          if (!started) { ctx.moveTo(p.x, p.y); started = true; } else { ctx.lineTo(p.x, p.y); }
+        } else { started = false; }
       }
       ctx.stroke();
     }
 
-    // 4. Continental Outlines (Front Hemisphere)
     ctx.strokeStyle = '#22d3ee';
-    ctx.fillStyle = 'rgba(34, 211, 238, 0.11)';
     ctx.lineWidth = 1.35;
-
     CONTINENTS.forEach(poly => {
       ctx.beginPath();
       let drawing = false;
       poly.forEach(([lon, lat]) => {
         const p = project(lon, lat, R, cx, cy);
         if (p.z > -4) {
-          if (!drawing) { ctx.moveTo(p.x, p.y); drawing = true; }
-          else { ctx.lineTo(p.x, p.y); }
-        } else {
-          drawing = false;
-        }
+          if (!drawing) { ctx.moveTo(p.x, p.y); drawing = true; } else { ctx.lineTo(p.x, p.y); }
+        } else { drawing = false; }
       });
       ctx.stroke();
     });
 
-    // 5. Telemetry Ground Station Beacons
     NODES.forEach(node => {
       const p = project(node.lon, node.lat, R, cx, cy);
       if (p.z > 10) {
         ctx.fillStyle = '#fbbf24';
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, 3.2, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.strokeStyle = 'rgba(251, 191, 36, 0.5)';
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, 7, 0, Math.PI * 2);
-        ctx.stroke();
-
+        ctx.beginPath(); ctx.arc(p.x, p.y, 3.5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.55)';
+        ctx.beginPath(); ctx.arc(p.x, p.y, 7.5, 0, Math.PI * 2); ctx.stroke();
         ctx.fillStyle = '#fbbf24';
-        ctx.font = '10px JetBrains Mono, monospace';
-        ctx.fillText(node.label, p.x + 10, p.y + 3);
+        ctx.font = '11px JetBrains Mono, monospace';
+        ctx.fillText(node.label, p.x + 11, p.y + 4);
       }
     });
 
-    // 6. Inclined LEO Satellite Orbit & Active Spacecraft Marker
     const satPhase = (rotLon * 2.2) * (Math.PI / 180);
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(-0.46);
     ctx.strokeStyle = 'rgba(251, 191, 36, 0.45)';
     ctx.setLineDash(new Array(5, 5));
-    ctx.beginPath();
-    ctx.ellipse(0, 0, R + 42, 42, 0, 0, Math.PI * 2);
-    ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(0, 0, R + 42, 42, 0, 0, Math.PI * 2); ctx.stroke();
     ctx.setLineDash(new Array());
-
-    const sx = Math.cos(satPhase) * (R + 42);
-    const sy = Math.sin(satPhase) * 42;
     ctx.fillStyle = '#fbbf24';
-    ctx.beginPath();
-    ctx.arc(sx, sy, 4.5, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.beginPath(); ctx.arc(Math.cos(satPhase) * (R + 42), Math.sin(satPhase) * 42, 4.5, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
 
-    rotLon += 0.22;
-    if (rotLon > 180) rotLon -= 360;
+    if (!isDragging) {
+      rotLon += 0.055;
+      if (rotLon > 180) rotLon -= 360;
+    }
     requestAnimationFrame(drawFrame);
   }
 
