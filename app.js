@@ -371,7 +371,7 @@ function renderLearnLessonCard(centerEl, rightEl) {
   const card = document.createElement('div');
   card.className = 'hud-box';
   card.style.width = '100%';
-  card.style.maxWidth = '680px';
+  card.style.maxWidth = '740px';
 
   const kicker = document.createElement('div');
   kicker.className = 'mono text-cyan';
@@ -382,30 +382,71 @@ function renderLearnLessonCard(centerEl, rightEl) {
   const h2 = document.createElement('h2');
   h2.style.fontSize = '22px';
   h2.style.fontWeight = '800';
-  h2.style.marginBottom = '12px';
+  h2.style.marginBottom = '16px';
   h2.textContent = lesson.title;
 
-  const p = document.createElement('p');
-  p.className = 'text-secondary';
-  p.style.fontSize = '15px';
-  p.style.lineHeight = '1.7';
-  p.style.marginBottom = '22px';
-  p.textContent = lesson.body;
+  card.append(kicker, h2);
+
+  function addTextbookSection(label, colorClass, text, isBoxed, isMono) {
+    if (!text) return;
+    const wrap = document.createElement('div');
+    wrap.style.marginBottom = '18px';
+    if (isBoxed) {
+      wrap.style.background = 'rgba(6, 11, 20, 0.88)';
+      wrap.style.border = '1px solid rgba(56, 189, 248, 0.28)';
+      wrap.style.borderRadius = '6px';
+      wrap.style.padding = '14px 16px';
+    }
+
+    const lbl = document.createElement('div');
+    lbl.className = 'mono ' + colorClass;
+    lbl.style.fontSize = '10.5px';
+    lbl.style.fontWeight = '700';
+    lbl.style.letterSpacing = '0.08em';
+    lbl.style.marginBottom = '8px';
+    lbl.textContent = label;
+
+    const content = document.createElement('div');
+    content.className = isMono ? 'mono text-primary' : 'text-secondary';
+    content.style.fontSize = isMono ? '13px' : '14.5px';
+    content.style.lineHeight = '1.75';
+    content.style.whiteSpace = 'pre-line';
+    content.textContent = text;
+
+    wrap.append(lbl, content);
+    card.appendChild(wrap);
+  }
+
+  if (lesson.intuition || lesson.equations || lesson.example || lesson.traps) {
+    addTextbookSection('01 // CORE CONCEPT & INTUITION (FROM ZERO)', 'text-cyan', lesson.intuition, false, false);
+    addTextbookSection('02 // GOVERNING EQUATIONS & SYNTAX RULES', 'text-amber', lesson.equations, true, false);
+    addTextbookSection('03 // STEP-BY-STEP WORKED EXAMPLE', 'text-emerald', lesson.example, true, false);
+    addTextbookSection('04 // COMMON EXAM & DERIVATION TRAPS', 'text-rose', lesson.traps, false, false);
+  } else {
+    const p = document.createElement('p');
+    p.className = 'text-secondary';
+    p.style.fontSize = '15px';
+    p.style.lineHeight = '1.75';
+    p.style.marginBottom = '22px';
+    p.textContent = lesson.body;
+    card.appendChild(p);
+  }
 
   const navRow = document.createElement('div');
   navRow.style.display = 'flex';
   navRow.style.justifyContent = 'space-between';
   navRow.style.gap = '12px';
+  navRow.style.marginTop = '12px';
 
   const prevBtn = document.createElement('button');
-  prevBtn.textContent = '← PREVIOUS CONCEPT';
+  prevBtn.textContent = '← PREVIOUS LECTURE';
   prevBtn.disabled = lessonIndex === 0;
   prevBtn.onclick = () => { if (lessonIndex > 0) { lessonIndex--; renderWorkspace(); } };
 
   const nextBtn = document.createElement('button');
   nextBtn.className = 'btn-primary';
   if (lessonIndex < currentMod.learnLessons.length - 1) {
-    nextBtn.textContent = 'NEXT CONCEPT →';
+    nextBtn.textContent = 'NEXT LECTURE →';
     nextBtn.onclick = () => { lessonIndex++; renderWorkspace(); };
   } else {
     nextBtn.textContent = 'ENTER TEST SCENARIOS →';
@@ -413,18 +454,28 @@ function renderLearnLessonCard(centerEl, rightEl) {
   }
 
   navRow.append(prevBtn, nextBtn);
-  card.append(kicker, h2, p, navRow);
+  card.appendChild(navRow);
   centerEl.appendChild(card);
+
+  if (typeof window.renderMathInElement === 'function') {
+    window.renderMathInElement(card, {
+      delimiters: [
+        { left: '$$', right: '$$', display: true },
+        { left: '$', right: '$', display: false }
+      ],
+      throwOnError: false
+    });
+  }
 
   const tipBox = document.createElement('div');
   tipBox.className = 'ws-panel-box';
   const tLbl = document.createElement('span');
   tLbl.className = 'ws-label';
-  tLbl.textContent = 'SANDBOX GUIDANCE';
+  tLbl.textContent = 'SELF-STUDY PROTOCOL';
   const tTxt = document.createElement('p');
   tTxt.className = 'text-secondary';
   tTxt.style.fontSize = '12px';
-  tTxt.textContent = 'No questions or grading in LEARN mode. Adjust the sliders above or interact with the visual model to build intuition first.';
+  tTxt.textContent = 'Work through Sections 01–04 in order without skipping steps, test the parameters in the live simulator above, then verify mastery in TEST mode.';
   tipBox.append(tLbl, tTxt);
   rightEl.appendChild(tipBox);
 }
