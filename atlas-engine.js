@@ -145,15 +145,16 @@
     }, 1000);
   }
   function typesetMath(el) {
-    if (typeof window.renderMathInElement === 'function' && el) {
-      window.renderMathInElement(el, {
-        delimiters: new Array(
-          { left: '$$', right: '$$', display: true },
-          { left: '$', right: '$', display: false }
-        ),
-        throwOnError: false
-      });
-    }
+    if (!el || typeof window.renderMathInElement !== 'function') return;
+    // Only run KaTeX if the element actually contains $ delimiters (prevents wasted DOM scans)
+    if ((el.textContent || '').indexOf('$') === -1) return;
+    window.renderMathInElement(el, {
+      delimiters: new Array(
+        { left: '$$', right: '$$', display: true },
+        { left: '$', right: '$', display: false }
+      ),
+      throwOnError: false
+    });
   }
 
   function renderAtlasExplore(centerEl, rightEl) {
@@ -176,7 +177,9 @@
 
     function buildList(q) {
       const term = (q || '').toLowerCase().trim();
+      const frag = document.createDocumentFragment();
       listDiv.innerHTML = '';
+
       units.forEach(function (u, uIdx) {
         u.items.forEach(function (it) {
           const hay = (u.unitTitle + ' ' + it.concept + ' ' + it.formula + ' ' + it.intuition + ' ' + it.traps).toLowerCase();
@@ -205,9 +208,11 @@
             drillState.revealed = false;
             switchWorkspaceMode('learn');
           };
-          listDiv.appendChild(card);
+          frag.appendChild(card);
         });
       });
+
+      listDiv.appendChild(frag);
       typesetMath(listDiv);
     }
 
@@ -215,9 +220,13 @@
     centerEl.appendChild(wrap);
     buildList(drillState.searchQuery);
 
+    let searchTimer = null;
     topBar.querySelector('#atlas-search').oninput = function (e) {
       drillState.searchQuery = e.target.value;
-      buildList(drillState.searchQuery);
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(function () {
+        buildList(drillState.searchQuery);
+      }, 150);
     };
   }
 
