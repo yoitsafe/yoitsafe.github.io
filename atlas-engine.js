@@ -1,16 +1,14 @@
 /* ==========================================================================
-   ENGINEER 0001 // BONE ATLAS & POKER TRAINER ACTIVE-RECALL ENGINE
-   Zero MutationObservers, Zero Reflow Loops, True Random A/B/C/D Shuffling
+   ENGINEER 0001 // ACTIVE-RECALL & PROBLEM ENGINE (atlas-engine.js)
+   Clean LaTeX Formatting + Real Practice Checks + Shuffled Numerical Tests
    ========================================================================== */
 (function () {
   'use strict';
 
-  const MASTERY_KEY = 'engineer01_atlas_mastery_v1';
+  const MASTERY_KEY = 'engineer01_atlas_mastery_v2';
   let drillState = {
     modId: null,
-    unitIdx: 0,
     cardIdx: 0,
-    revealed: false,
     searchQuery: '',
     sessionCorrect: 0,
     sessionTotal: 0,
@@ -20,17 +18,13 @@
   };
 
   function getMasteryMap() {
-    try {
-      return JSON.parse(localStorage.getItem(MASTERY_KEY)) || {};
-    } catch (e) {
-      return {};
-    }
+    try { return JSON.parse(localStorage.getItem(MASTERY_KEY)) || {}; }
+    catch (e) { return {}; }
   }
 
-  function setItemMastered(key, val) {
+  function setItemMastered(key) {
     const map = getMasteryMap();
-    if (val) map[key] = true;
-    else delete map[key];
+    map[key] = true;
     localStorage.setItem(MASTERY_KEY, JSON.stringify(map));
   }
 
@@ -45,41 +39,106 @@
     return copy;
   }
 
-  // Normalizes any module (existing or new atlasUnits) into rich unit-grouped items
-  function getModuleAtlasUnits(mod) {
-    if (!mod) return [];
-    if (mod.atlasUnits && mod.atlasUnits.length) return mod.atlasUnits;
+  // Formats plain-text equations into crisp KaTeX LaTeX if not already delimited with $
+  function formatEquationHTML(raw) {
+    if (!raw) return '';
+    if (raw.indexOf('$') !== -1) return raw;
+    // Keep non-math prose/code lines readable, convert symbolic formulas to display LaTeX
+    const isCodeOrProse = /(def |class |import |#include|std::|function |SER:|ESTAR:|ÊTRE:|AVOIR:|Major:|Opening|Material|Script|15 deg)/.test(raw);
+    if (isCodeOrProse) return raw;
 
-    const lessons = mod.learnLessons || [];
-    const explore = mod.explore || [];
-    return lessons.map(function (ls, idx) {
+    let tex = raw
+      .replace(/\|/g, '\\quad | \\quad')
+      .replace(/<=>/g, '\\iff')
+      .replace(/=>/g, '\\implies')
+      .replace(/->/g, '\\to')
+      .replace(/<=/g, '\\le')
+      .replace(/>=/g, '\\ge')
+      .replace(/!=/g, '\\neq')
+      .replace(/\*/g, ' \\cdot ')
+      .replace(/\bsum\(/g, '\\sum(')
+      .replace(/\bsqrt\(/g, '\\sqrt{')
+      .replace(/\bint\(/g, '\\int(')
+      .replace(/\boint\(/g, '\\oint(')
+      .replace(/\biint_/g, '\\iint_')
+      .replace(/\biiint_/g, '\\iiint_')
+      .replace(/\bomega\b/g, '\\omega')
+      .replace(/\balpha\b/g, '\\alpha')
+      .replace(/\btheta\b/g, '\\theta')
+      .replace(/\blambda\b/g, '\\lambda')
+      .replace(/\bDelta_/g, '\\Delta ')
+      .replace(/\bdelta\b/g, '\\delta')
+      .replace(/\bsigma\b/g, '\\sigma')
+      .replace(/\bgamma\b/g, '\\gamma')
+      .replace(/\bkappa\b/g, '\\kappa')
+      .replace(/\beps_0\b/g, '\\varepsilon_0')
+      .replace(/\beps\b/g, '\\varepsilon')
+      .replace(/\bmu_0\b/g, '\\mu_0')
+      .replace(/\bmu\b/g, '\\mu')
+      .replace(/\btau\b/g, '\\tau')
+      .replace(/\brho\b/g, '\\rho')
+      .replace(/\bphi\b/g, '\\phi')
+      .replace(/\bPhi_B\b/g, '\\Phi_B')
+      .replace(/\beta\b/g, '\\eta')
+      .replace(/\bpi\b/g, '\\pi')
+      .replace(/\binf\b/g, '\\infty')
+      .replace(/\bperp\b/g, '\\perp');
+
+    return '$$' + tex + '$$';
+  }
+
+  function typesetMath(el) {
+    if (!el || typeof window.renderMathInElement !== 'function') return;
+    if ((el.textContent || '').indexOf('$') === -1) return;
+    window.renderMathInElement(el, {
+      delimiters: new Array(
+        { left: '$$', right: '$$', display: true },
+        { left: '$', right: '$', display: false }
+      ),
+      throwOnError: false
+    });
+  }
+
+  // Aligns rich textbook lessons + tuple bank skills into synchronized units matching the left syllabus
+  function getSyncedUnits(mod) {
+    if (!mod) return new Array();
+    const lessons = mod.learnLessons || new Array();
+    const bankRows = (window.ATLAS_TUPLE_BANKS && window.ATLAS_TUPLE_BANKS[mod.id]) || new Array();
+
+    return lessons.map(function (ls, uIdx) {
       const items = new Array();
       items.push({
-        id: mod.id + '_u' + idx + '_core',
-        concept: ls.title || ('Concept ' + (idx + 1)),
+        id: mod.id + '_lec_' + uIdx,
+        concept: ls.title || ('Unit ' + (uIdx + 1)),
         formula: ls.equations || ls.body || '',
         intuition: ls.intuition || ls.body || '',
         example: ls.example || '',
-        traps: ls.traps || 'Verify units, sign conventions, and boundary conditions.'
+        traps: ls.traps || 'Check units, sign conventions, and boundary assumptions.'
       });
-      if (explore[idx]) {
-        items.push({
-          id: mod.id + '_u' + idx + '_ref',
-          concept: (ls.step || ('Unit ' + (idx + 1))) + ' — Reference Identity',
-          formula: explore[idx],
-          intuition: ls.intuition || 'Core governing relation for this unit.',
-          example: ls.example || '',
-          traps: ls.traps || 'Check dimensional consistency before substituting numbers.'
+
+      // Distribute bank skills across the syllabus units so every unit has multiple skills
+      if (bankRows.length > 0 && lessons.length > 0) {
+        bankRows.forEach(function (r, rIdx) {
+          if (rIdx % lessons.length === uIdx) {
+            items.push({
+              id: mod.id + '_skill_' + rIdx,
+              concept: r[1],
+              formula: formatEquationHTML(r[2]),
+              intuition: r[3],
+              example: '',
+              traps: r[4]
+            });
+          }
         });
       }
+
       return {
-        unitTitle: ls.title || ('Unit ' + (idx + 1)),
-        step: ls.step || ('UNIT 0' + (idx + 1)),
+        unitTitle: ls.title || ('Unit ' + (uIdx + 1)),
+        step: ls.step || ('UNIT 0' + (uIdx + 1)),
         items: items
       };
     });
   }
-
   function renderRightTelemetryHUD(rightEl, mod, units) {
     if (!rightEl) return;
     if (drillState.modId !== mod.id) {
@@ -122,11 +181,11 @@
         '</div>' +
       '</div>' +
       '<div class="mono" style="font-size:10.5px;color:#cbd5e1;display:flex;justify-content:space-between;">' +
-        '<span>COURSE ATLAS MASTERY</span>' +
+        '<span>VERIFIED MASTERY</span>' +
         '<strong class="text-cyan">' + masteredCount + ' / ' + totalItems + '</strong>' +
       '</div>' +
       '<div style="height:6px;background:#060b14;border-radius:3px;overflow:hidden;margin-top:5px;border:1px solid rgba(56,189,248,0.2);">' +
-        '<div style="height:100%;background:#38bdf8;width:' + (totalItems ? Math.round((masteredCount / totalItems) * 100) : 0) + '%;"></div>' +
+        '<div style="height:100%;background:#34d399;width:' + (totalItems ? Math.round((masteredCount / totalItems) * 100) : 0) + '%;"></div>' +
       '</div>';
 
     rightEl.prepend(hud);
@@ -134,30 +193,17 @@
     if (drillState.timerInterval) clearInterval(drillState.timerInterval);
     drillState.timerInterval = setInterval(function () {
       const tEl = document.getElementById('atlas-time');
-      if (!tEl) {
-        clearInterval(drillState.timerInterval);
-        return;
-      }
+      if (!tEl) { clearInterval(drillState.timerInterval); return; }
       const sec = Math.floor((Date.now() - drillState.startTime) / 1000);
       const m = Math.floor(sec / 60);
       const s = sec % 60;
       tEl.textContent = m + ':' + (s < 10 ? '0' + s : s);
     }, 1000);
   }
-  function typesetMath(el) {
-    if (!el || typeof window.renderMathInElement !== 'function') return;
-    if ((el.textContent || '').indexOf('$') === -1) return;
-    window.renderMathInElement(el, {
-      delimiters: new Array(
-        { left: '$$', right: '$$', display: true },
-        { left: '$', right: '$', display: false }
-      ),
-      throwOnError: false
-    });
-  }
 
   function renderAtlasExplore(centerEl, rightEl) {
-    const units = getModuleAtlasUnits(currentMod);
+    if (centerEl) centerEl.style.overflowY = 'visible';
+    const units = getSyncedUnits(currentMod);
     renderRightTelemetryHUD(rightEl, currentMod, units);
 
     const wrap = document.createElement('div');
@@ -168,8 +214,8 @@
     const topBar = document.createElement('div');
     topBar.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-bottom:12px;';
     topBar.innerHTML =
-      '<span class="mono text-cyan" style="font-size:11px;font-weight:700;">EXPLORE // FULL COURSE HANDBOOK & FORMULA ATLAS</span>' +
-      '<input id="atlas-search" type="text" placeholder="Find concept, equation, or trap..." value="' + drillState.searchQuery + '" style="background:#060b14;border:1px solid rgba(56,189,248,0.4);color:#f8fafc;padding:6px 10px;border-radius:4px;font-family:\'JetBrains Mono\',monospace;font-size:11px;min-width:230px;">';
+      '<span class="mono text-cyan" style="font-size:11px;font-weight:700;">EXPLORE // COMPLETE FORMULA & CONCEPT HANDBOOK</span>' +
+      '<input id="atlas-search" type="text" placeholder="Search formula, concept, or trap..." value="' + drillState.searchQuery + '" style="background:#060b14;border:1px solid rgba(56,189,248,0.4);color:#f8fafc;padding:6px 10px;border-radius:4px;font-family:\'JetBrains Mono\',monospace;font-size:11px;min-width:230px;">';
 
     const listDiv = document.createElement('div');
     listDiv.style.cssText = 'display:flex;flex-direction:column;gap:10px;';
@@ -180,7 +226,7 @@
       listDiv.innerHTML = '';
 
       units.forEach(function (u, uIdx) {
-        u.items.forEach(function (it) {
+        u.items.forEach(function (it, sIdx) {
           const hay = (u.unitTitle + ' ' + it.concept + ' ' + it.formula + ' ' + it.intuition + ' ' + it.traps).toLowerCase();
           if (term && hay.indexOf(term) === -1) return;
 
@@ -189,9 +235,9 @@
           card.innerHTML =
             '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">' +
               '<span class="mono text-amber" style="font-size:10px;">UNIT 0' + (uIdx + 1) + ' // ' + it.concept + '</span>' +
-              '<button class="atlas-drill-unit btn-outline-cyan" style="padding:3px 8px;font-size:10px;">DRILL THIS UNIT →</button>' +
+              '<button class="atlas-drill-unit btn-outline-cyan" style="padding:3px 8px;font-size:10px;">PRACTICE SKILL →</button>' +
             '</div>' +
-            '<div style="font-size:14px;color:#f8fafc;margin-bottom:8px;white-space:pre-line;">' + it.formula + '</div>' +
+            '<div style="font-size:14.5px;color:#f8fafc;margin-bottom:8px;white-space:pre-line;">' + it.formula + '</div>' +
             '<details style="font-size:12.5px;color:#94a3b8;cursor:pointer;">' +
               '<summary class="mono text-cyan" style="font-size:10.5px;">+ INTUITION, WORKED EXAMPLE & EXAM TRAPS</summary>' +
               '<div style="margin-top:8px;line-height:1.65;white-space:pre-line;">' +
@@ -203,8 +249,7 @@
 
           card.querySelector('.atlas-drill-unit').onclick = function () {
             lessonIndex = uIdx;
-            drillState.cardIdx = 0;
-            drillState.revealed = false;
+            drillState.cardIdx = sIdx;
             switchWorkspaceMode('learn');
           };
           frag.appendChild(card);
@@ -223,14 +268,12 @@
     topBar.querySelector('#atlas-search').oninput = function (e) {
       drillState.searchQuery = e.target.value;
       clearTimeout(searchTimer);
-      searchTimer = setTimeout(function () {
-        buildList(drillState.searchQuery);
-      }, 150);
+      searchTimer = setTimeout(function () { buildList(drillState.searchQuery); }, 150);
     };
   }
-
   function renderAtlasLearn(centerEl, rightEl) {
-    const units = getModuleAtlasUnits(currentMod);
+    if (centerEl) centerEl.style.overflowY = 'visible';
+    const units = getSyncedUnits(currentMod);
     renderRightTelemetryHUD(rightEl, currentMod, units);
 
     const uIdx = Math.min(lessonIndex, Math.max(0, units.length - 1));
@@ -242,6 +285,11 @@
     const mastery = getMasteryMap();
     const isMastered = !!mastery[item.id];
 
+    // Collect all items across the course to build an instant Quick Check question
+    const allItems = new Array();
+    units.forEach(function (u) { u.items.forEach(function (it) { allItems.push(it); }); });
+    const distractors = shuffleArray(allItems.filter(function (x) { return x.id !== item.id; })).slice(0, 2);
+
     const card = document.createElement('div');
     card.className = 'hud-box';
     card.style.width = '100%';
@@ -249,41 +297,75 @@
 
     card.innerHTML =
       '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">' +
-        '<span class="mono text-cyan" style="font-size:11px;">' + unit.step + ' // SKILL ' + (cIdx + 1) + ' OF ' + unit.items.length + '</span>' +
-        '<span class="mono" style="font-size:10.5px;color:' + (isMastered ? '#34d399' : '#fbbf24') + ';">' + (isMastered ? '✓ MASTERED' : '● ACTIVE RECALL DRILL') + '</span>' +
+        '<span class="mono text-cyan" style="font-size:11px;">UNIT 0' + (uIdx + 1) + ' // SKILL ' + (cIdx + 1) + ' OF ' + unit.items.length + '</span>' +
+        '<span id="atlas-master-badge" class="mono" style="font-size:10.5px;color:' + (isMastered ? '#34d399' : '#fbbf24') + ';">' + (isMastered ? '✓ VERIFIED MASTERED' : '● COMPLETE QUICK CHECK BELOW TO MASTER') + '</span>' +
       '</div>' +
       '<h2 style="font-size:21px;font-weight:800;margin-bottom:12px;">' + item.concept + '</h2>' +
-      '<div class="text-secondary" style="font-size:14px;line-height:1.7;margin-bottom:14px;white-space:pre-line;">' + item.intuition + '</div>' +
-      '<div id="atlas-recall-box" style="background:#060b14;border:1px solid rgba(56,189,248,0.35);border-radius:6px;padding:14px;margin-bottom:14px;">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
-          '<span class="mono text-amber" style="font-size:10.5px;font-weight:700;">ACTIVE RECALL // EQUATION & RULE CHECK</span>' +
-          '<button id="atlas-reveal-btn" class="btn-outline-cyan" style="padding:4px 10px;font-size:10px;">' + (drillState.revealed ? 'HIDE ANSWER' : 'REVEAL / COPY FORMULA') + '</button>' +
-        '</div>' +
-        '<div id="atlas-formula-slot" style="font-size:14.5px;color:#f8fafc;white-space:pre-line;' + (drillState.revealed ? '' : 'filter:blur(6px);user-select:none;') + '">' + item.formula + '</div>' +
+      '<div class="text-secondary" style="font-size:14px;line-height:1.75;margin-bottom:14px;white-space:pre-line;">' + item.intuition + '</div>' +
+      '<div style="background:#060b14;border:1px solid rgba(56,189,248,0.3);border-radius:6px;padding:12px 14px;margin-bottom:14px;">' +
+        '<div class="mono text-amber" style="font-size:10px;font-weight:700;margin-bottom:6px;">GOVERNING EQUATION / CORE RULE</div>' +
+        '<div style="font-size:14.5px;color:#f8fafc;white-space:pre-line;">' + item.formula + '</div>' +
       '</div>' +
-      (item.example ? '<div style="background:rgba(6,11,20,0.75);border-left:3px solid #34d399;padding:10px 14px;margin-bottom:12px;font-size:13.5px;color:#cbd5e1;white-space:pre-line;"><strong class="mono text-emerald" style="font-size:10.5px;">WORKED EXAMPLE:</strong>\n' + item.example + '</div>' : '') +
-      '<div style="font-size:13px;color:#fda4af;margin-bottom:16px;white-space:pre-line;"><strong class="mono text-rose" style="font-size:10.5px;">TRAP CHECK:</strong> ' + item.traps + '</div>' +
+      (item.example ? '<div style="background:rgba(6,11,20,0.8);border-left:3px solid #34d399;padding:10px 14px;margin-bottom:14px;font-size:13.5px;color:#cbd5e1;white-space:pre-line;"><strong class="mono text-emerald" style="font-size:10.5px;">STEP-BY-STEP WORKED EXAMPLE:</strong>\n' + item.example + '</div>' : '') +
+      '<div style="font-size:13px;color:#fda4af;margin-bottom:16px;white-space:pre-line;"><strong class="mono text-rose" style="font-size:10.5px;">EXAM TRAP CHECK:</strong> ' + item.traps + '</div>' +
+      '<div id="atlas-quick-check" style="background:rgba(15,23,42,0.95);border:1px solid rgba(251,191,36,0.35);border-radius:6px;padding:14px;margin-bottom:16px;"></div>' +
       '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;">' +
         '<button id="atlas-prev-skill">← PREV SKILL</button>' +
-        '<button id="atlas-master-btn" class="btn-primary">' + (isMastered ? 'NEXT SKILL →' : '✓ MARK MASTERED & NEXT →') + '</button>' +
+        '<button id="atlas-next-skill" class="btn-primary">NEXT SKILL →</button>' +
       '</div>';
+
+    // Build inline Quick Check question (requires solving to earn mastery!)
+    const qcBox = card.querySelector('#atlas-quick-check');
+    if (distractors.length === 2) {
+      const qcOpts = shuffleArray(new Array(
+        { text: item.intuition, ok: true },
+        { text: distractors[0].intuition, ok: false },
+        { text: distractors[1].intuition, ok: false }
+      ));
+      qcBox.innerHTML = '<div class="mono text-amber" style="font-size:10.5px;font-weight:700;margin-bottom:8px;">PRACTICE CHECK // WHICH STATEMENT ACCURATELY DESCRIBES ' + item.concept.toUpperCase() + '?</div>';
+      const optList = document.createElement('div');
+      optList.style.cssText = 'display:flex;flex-direction:column;gap:8px;';
+
+      qcOpts.forEach(function (o, idx) {
+        const b = document.createElement('button');
+        b.style.cssText = 'text-align:left;padding:9px 12px;background:#060b14;border:1px solid rgba(56,189,248,0.28);color:#e2e8f0;border-radius:4px;cursor:pointer;font-size:12.5px;line-height:1.5;';
+        b.textContent = String.fromCharCode(65 + idx) + '. ' + o.text;
+        b.onclick = function () {
+          drillState.sessionTotal++;
+          if (o.ok) {
+            drillState.sessionCorrect++;
+            drillState.streak++;
+            setItemMastered(item.id);
+            b.style.borderColor = '#34d399';
+            b.style.background = 'rgba(52,211,153,0.18)';
+            const badge = card.querySelector('#atlas-master-badge');
+            if (badge) { badge.style.color = '#34d399'; badge.textContent = '✓ VERIFIED MASTERED'; }
+          } else {
+            drillState.streak = 0;
+            b.style.borderColor = '#f87171';
+            b.style.background = 'rgba(248,113,113,0.18)';
+          }
+          const accEl = document.getElementById('atlas-acc');
+          const stEl = document.getElementById('atlas-streak');
+          if (accEl) accEl.textContent = Math.round((drillState.sessionCorrect / drillState.sessionTotal) * 100) + '%';
+          if (stEl) stEl.textContent = drillState.streak;
+        };
+        optList.appendChild(b);
+      });
+      qcBox.appendChild(optList);
+    } else {
+      qcBox.style.display = 'none';
+    }
 
     centerEl.appendChild(card);
     typesetMath(card);
 
-    card.querySelector('#atlas-reveal-btn').onclick = function () {
-      drillState.revealed = !drillState.revealed;
-      renderWorkspace();
-    };
     card.querySelector('#atlas-prev-skill').onclick = function () {
-      drillState.revealed = false;
       if (drillState.cardIdx > 0) drillState.cardIdx--;
       else if (lessonIndex > 0) { lessonIndex--; drillState.cardIdx = 0; }
       renderWorkspace();
     };
-    card.querySelector('#atlas-master-btn').onclick = function () {
-      setItemMastered(item.id, true);
-      drillState.revealed = false;
+    card.querySelector('#atlas-next-skill').onclick = function () {
       if (drillState.cardIdx < unit.items.length - 1) {
         drillState.cardIdx++;
       } else if (lessonIndex < units.length - 1) {
@@ -297,38 +379,16 @@
     };
   }
 
-  function buildCombinedScenarios(mod) {
-    const base = (mod.scenarios || []).slice();
-    const units = getModuleAtlasUnits(mod);
-    const allItems = [];
-    units.forEach(function (u) { u.items.forEach(function (it) { allItems.push(it); }); });
-
-    // Auto-generate recall questions from the unit bank if >= 3 items exist
-    if (allItems.length >= 3) {
-      allItems.forEach(function (it, idx) {
-        const distractors = shuffleArray(allItems.filter(function (_, j) { return j !== idx; })).slice(0, 2);
-        if (distractors.length === 2) {
-          base.push({
-            prompt: 'ATLAS RECALL // Identify the governing relation or rule for: ' + it.concept,
-            opts: new Array(it.formula, distractors[0].formula, distractors[1].formula),
-            ans: 0,
-            exp: it.intuition
-          });
-        }
-      });
-    }
-    return base;
-  }
-
   function renderAtlasTest(centerEl, rightEl) {
-    const units = getModuleAtlasUnits(currentMod);
+    if (centerEl) centerEl.style.overflowY = 'visible';
+    const units = getSyncedUnits(currentMod);
     renderRightTelemetryHUD(rightEl, currentMod, units);
 
-    const pool = buildCombinedScenarios(currentMod);
+    // Use real worked numerical & Data Annotation scenarios directly (never diluted with generic formula spam)
+    const pool = currentMod.scenarios || new Array();
     if (!pool.length) return;
     const sc = pool[scenarioIndex % pool.length];
 
-    // True random shuffle of options so correct answer is NEVER stuck on A
     const indexedOpts = sc.opts.map(function (text, idx) {
       return { text: text, isCorrect: idx === sc.ans };
     });
@@ -344,7 +404,7 @@
     header.className = 'mono text-amber';
     header.style.fontSize = '11px';
     header.style.marginBottom = '10px';
-    header.textContent = 'SCENARIO ' + ((scenarioIndex % pool.length) + 1) + ' OF ' + pool.length + ' // RANDOMIZED OPTIONS';
+    header.textContent = 'WORKED PROBLEM ' + ((scenarioIndex % pool.length) + 1) + ' OF ' + pool.length + ' // RANDOMIZED OPTIONS';
 
     const promptEl = document.createElement('div');
     promptEl.style.cssText = 'font-size:16px;font-weight:700;color:#f8fafc;line-height:1.55;margin-bottom:16px;';
@@ -376,7 +436,7 @@
           fbBox.style.border = '1px solid #34d399';
           fbBox.style.color = '#a7f3d0';
           fbBox.textContent = 'CLEAN EXECUTION // ' + sc.exp;
-          if (typeof logTelemetryRun === 'function') logTelemetryRun(currentMod.domain, 1, false, 100, drillState.streak);
+          if (typeof logTelemetryRun === 'function') logTelemetryRun(currentMod.domain, 1, currentMod.id === 'E006', 100, drillState.streak);
         } else {
           drillState.streak = 0;
           btn.style.borderColor = '#f87171';
@@ -386,7 +446,7 @@
           fbBox.style.border = '1px solid #f87171';
           fbBox.style.color = '#fecaca';
           fbBox.textContent = 'DEVIATION DETECTED // ' + sc.exp;
-          if (typeof logTelemetryRun === 'function') logTelemetryRun(currentMod.domain, 1, true, 0, 0);
+          if (typeof logTelemetryRun === 'function') logTelemetryRun(currentMod.domain, 1, currentMod.id === 'E006', 0, 0);
         }
         typesetMath(fbBox);
         const accEl = document.getElementById('atlas-acc');
@@ -397,6 +457,9 @@
       optsWrap.appendChild(btn);
     });
 
+    const footer = document.createElement('div');
+    footer.style.cssText = 'display:flex;justify-content:space-between;gap:10px;';
+    footer.innerHTML =
     const footer = document.createElement('div');
     footer.style.cssText = 'display:flex;justify-content:space-between;gap:10px;';
     footer.innerHTML =
@@ -417,7 +480,7 @@
     typesetMath(card);
   }
 
-window.renderAtlasLearn = renderAtlasLearn;
-window.renderAtlasExplore = renderAtlasExplore;
-window.renderAtlasTest = renderAtlasTest;
+  window.renderAtlasLearn = renderAtlasLearn;
+  window.renderAtlasExplore = renderAtlasExplore;
+  window.renderAtlasTest = renderAtlasTest;
 })();
