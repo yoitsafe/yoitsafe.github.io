@@ -202,7 +202,6 @@
   }
 
   function renderAtlasExplore(centerEl, rightEl) {
-    if (centerEl) centerEl.style.overflowY = 'visible';
     const units = getSyncedUnits(currentMod);
     renderRightTelemetryHUD(rightEl, currentMod, units);
 
@@ -272,7 +271,6 @@
     };
   }
   function renderAtlasLearn(centerEl, rightEl) {
-    if (centerEl) centerEl.style.overflowY = 'visible';
     const units = getSyncedUnits(currentMod);
     renderRightTelemetryHUD(rightEl, currentMod, units);
 
@@ -380,7 +378,6 @@
   }
 
   function renderAtlasTest(centerEl, rightEl) {
-    if (centerEl) centerEl.style.overflowY = 'visible';
     const units = getSyncedUnits(currentMod);
     renderRightTelemetryHUD(rightEl, currentMod, units);
 
