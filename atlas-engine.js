@@ -146,7 +146,6 @@
   }
   function typesetMath(el) {
     if (!el || typeof window.renderMathInElement !== 'function') return;
-    // Only run KaTeX if the element actually contains $ delimiters (prevents wasted DOM scans)
     if ((el.textContent || '').indexOf('$') === -1) return;
     window.renderMathInElement(el, {
       delimiters: new Array(
