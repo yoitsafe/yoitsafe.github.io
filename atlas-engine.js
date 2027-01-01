@@ -409,10 +409,6 @@
     typesetMath(card);
   }
 
-  window.addEventListener('DOMContentLoaded', function () {
-    if (typeof renderLearnLessonCard === 'function') renderLearnLessonCard = renderAtlasLearn;
-    if (typeof renderExploreSheet === 'function') renderExploreSheet = renderAtlasExplore;
-    if (typeof renderTestScenarioCard === 'function') renderTestScenarioCard = renderAtlasTest;
-  });
-})();
-
+window.renderAtlasLearn = renderAtlasLearn;
+window.renderAtlasExplore = renderAtlasExplore;
+window.renderAtlasTest = renderAtlasTest;
