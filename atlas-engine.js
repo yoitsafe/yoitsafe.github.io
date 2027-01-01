@@ -458,27 +458,42 @@
     });
 
     const footer = document.createElement('div');
-    footer.style.cssText = 'display:flex;justify-content:space-between;gap:10px;';
-    footer.innerHTML =
-    const footer = document.createElement('div');
-    footer.style.cssText = 'display:flex;justify-content:space-between;gap:10px;';
-    footer.innerHTML =
-      '<button id="atlas-rand-btn" class="btn-amber">↻ NEW RANDOMIZED PROBLEM</button>' +
-      '<button id="atlas-next-q" class="btn-primary">NEXT SCENARIO →</button>';
+    footer.style.display = 'flex';
+    footer.style.justifyContent = 'space-between';
+    footer.style.gap = '10px';
 
-    footer.querySelector('#atlas-rand-btn').onclick = function () {
+    const randBtn = document.createElement('button');
+    randBtn.className = 'btn-amber';
+    randBtn.textContent = 'NEW RANDOMIZED PROBLEM';
+    randBtn.onclick = function () {
       if (typeof window.generateNewDynamicProblem === 'function') window.generateNewDynamicProblem();
       else { scenarioIndex = Math.floor(Math.random() * pool.length); renderWorkspace(); }
     };
-    footer.querySelector('#atlas-next-q').onclick = function () {
+
+    const nextQBtn = document.createElement('button');
+    nextQBtn.className = 'btn-primary';
+    nextQBtn.textContent = 'NEXT SCENARIO';
+    nextQBtn.onclick = function () {
       scenarioIndex = (scenarioIndex + 1) % pool.length;
       renderWorkspace();
     };
 
+    footer.append(randBtn, nextQBtn);
     card.append(header, promptEl, optsWrap, fbBox, footer);
     centerEl.appendChild(card);
     typesetMath(card);
   }
+
+  // Ensure full textbook modules stay applied after all scripts load
+  window.addEventListener('DOMContentLoaded', function () {
+    const cur = window.FULL_TEXTBOOK_CURRICULUM || {};
+    const all = new Array().concat(window.ENG_MODULES || new Array(), window.CODE_LANG_MODULES || new Array(), window.HOBBY_MODULES || new Array());
+    all.forEach(function (m) {
+      if (cur[m.id] && cur[m.id].learnLessons) {
+        m.learnLessons = cur[m.id].learnLessons;
+      }
+    });
+  });
 
   window.renderAtlasLearn = renderAtlasLearn;
   window.renderAtlasExplore = renderAtlasExplore;
