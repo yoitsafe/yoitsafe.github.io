@@ -361,15 +361,16 @@ function renderWorkspace() {
 
   if (typeof drawInteractiveSim === 'function') drawInteractiveSim(centerEl);
 
-if (wsMode === 'learn') {
-  if (typeof window.renderAtlasLearn === 'function') window.renderAtlasLearn(centerEl, rightEl);
-  else renderLearnLessonCard(centerEl, rightEl);
-} else if (wsMode === 'explore') {
-  if (typeof window.renderAtlasExplore === 'function') window.renderAtlasExplore(centerEl, rightEl);
-  else renderExploreSheet(centerEl);
-} else {
-  if (typeof window.renderAtlasTest === 'function') window.renderAtlasTest(centerEl, rightEl);
-  else renderTestScenarioCard(centerEl);
+  if (currentWsMode === 'learn') {
+    if (typeof window.renderAtlasLearn === 'function') window.renderAtlasLearn(centerEl, rightEl);
+    else renderLearnLessonCard(centerEl, rightEl);
+  } else if (currentWsMode === 'explore') {
+    if (typeof window.renderAtlasExplore === 'function') window.renderAtlasExplore(centerEl, rightEl);
+    else renderExploreSheet(centerEl);
+  } else {
+    if (typeof window.renderAtlasTest === 'function') window.renderAtlasTest(centerEl, rightEl);
+    else renderTestScenarioCard(centerEl);
+  }
 }
 
 function renderLearnLessonCard(centerEl, rightEl) {
