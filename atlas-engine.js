@@ -420,3 +420,4 @@
 window.renderAtlasLearn = renderAtlasLearn;
 window.renderAtlasExplore = renderAtlasExplore;
 window.renderAtlasTest = renderAtlasTest;
+})();
