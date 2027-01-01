@@ -624,25 +624,4 @@
   };
   window.initWorldMap = renderWorldMap;
   window.renderWorldMap = renderWorldMap;
-
-  // Auto-mount if a container is already present or injected dynamically
-  function autoMount() {
-    const target =
-      document.getElementById('world-map-container') ||
-      document.getElementById('l004-map-container') ||
-      document.querySelector('[data-world-map]');
-    if (target && !target.dataset.wmMounted) {
-      target.dataset.wmMounted = 'true';
-      renderWorldMap(target);
-    }
-  }
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', autoMount);
-  } else {
-    autoMount();
-  }
-
-  const observer = new MutationObserver(autoMount);
-  observer.observe(document.documentElement, { childList: true, subtree: true });
 })();
